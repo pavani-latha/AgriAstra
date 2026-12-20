@@ -1,0 +1,27 @@
+PlantVillage Dataset Attribution & License Notice
+==================================================
+
+This model was trained using the PlantVillage dataset (color images, 38 classes).
+
+Source Repository:
+  https://github.com/spMohanty/PlantVillage-Dataset
+  https://huggingface.co/datasets/mohanty/PlantVillage
+
+License:
+  Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)
+  https://creativecommons.org/licenses/by-sa/3.0/
+
+Citation:
+  Mohanty, S. P., Hughes, D. P., & Salathe, M. (2016).
+  Using deep learning for image-based plant disease detection.
+  Frontiers in Plant Science, 7, 1419.
+  https://doi.org/10.3389/fpls.2016.01419
+
+Note on ShareAlike:
+  Adaptations or redistributed derivatives of the dataset remain subject to
+  CC BY-SA 3.0 terms. Always retain this attribution notice.
+
+Model Limitation:
+  PlantVillage images were captured mainly on uniform laboratory backgrounds.
+  Real-world field photos with cluttered backgrounds, multiple leaves, shadows,
+  or diseases outside the 38 supported classes may produce lower accuracy.

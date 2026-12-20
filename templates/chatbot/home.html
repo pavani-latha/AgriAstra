@@ -1,0 +1,697 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Farmer Chatbot (AgriBot){% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Farmer Chatbot</li>
+        </ol>
+    </nav>
+
+    <!-- Page Header Banner -->
+    <section
+        class="module-hero module-hero--photo agri-reveal mb-4"
+        style="background-image: url('{% static 'images/farmer-chatbot.webp' %}'); background-position: center 25%;"
+    >
+        <div class="row align-items-center g-3 position-relative" style="z-index: 1;">
+            <div class="col-12 col-lg-8">
+                <div class="dashboard-hero-badge">
+                    <i class="bi bi-stars"></i>
+                    <span>AgriBot &bull; Powered by Google Gemini</span>
+                </div>
+                <h1 class="h2 fw-bold mb-2">Farmer Chatbot Assistant</h1>
+                <p class="mb-0 module-hero-subtitle">
+                    Ask everyday farming questions about crops, soil fertility, fertilizers, plant diseases, irrigation, and sustainable practices in plain language.
+                </p>
+            </div>
+            <div class="col-12 col-lg-4 text-lg-end">
+                <button
+                    type="button"
+                    class="btn btn-light fw-semibold rounded-pill px-4 shadow-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#clearChatModal"
+                    id="openClearChatBtn"
+                    {% if not chat_messages %}disabled{% endif %}
+                >
+                    <i class="bi bi-trash3 me-1 text-danger"></i>
+                    Clear Chat
+                </button>
+            </div>
+        </div>
+    </section>
+
+    {% if not is_configured %}
+        <div class="crop-notice-amber agri-reveal mb-4 d-flex align-items-start gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5 lh-1 mt-1 flex-shrink-0"></i>
+            <div class="small">
+                <strong>Gemini API key not configured yet.</strong>
+                The chat interface is ready, but replies are currently unavailable until the administrator sets <code>GEMINI_API_KEY</code> in the server environment (<code>.env</code>).
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="row g-4">
+
+        <!-- Left: Main Chat Workspace -->
+        <div class="col-12 col-lg-8 agri-reveal agri-delay-1">
+            <div class="chat-shell">
+
+                <!-- Chat Panel Header -->
+                <div class="chat-shell-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="chat-avatar chat-avatar--bot" aria-hidden="true">
+                            <i class="bi bi-robot"></i>
+                        </span>
+                        <div>
+                            <div class="fw-bold lh-sm">AgriBot</div>
+                            <div class="small text-muted d-flex align-items-center gap-1">
+                                <span class="chat-status-dot {% if is_configured %}chat-status-dot--online{% endif %}" aria-hidden="true"></span>
+                                {% if is_configured %}
+                                    <span>Ready to help with farming questions</span>
+                                {% else %}
+                                    <span>Awaiting API configuration</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <span class="agri-count-pill" id="chatCountBadge">
+                        <i class="bi bi-chat-left-text"></i>
+                        <span id="chatCountText">{{ total_messages }} {% if total_messages == 1 %}message{% else %}messages{% endif %}</span>
+                    </span>
+                </div>
+
+                {% if has_more_history %}
+                    <div class="px-3 px-md-4 pt-3">
+                        <div class="alert alert-light border small py-2 px-3 mb-0 text-muted">
+                            <i class="bi bi-info-circle me-1 text-success"></i>
+                            Showing your most recent {{ chat_display_limit }} exchanges out of {{ total_messages }} saved messages.
+                        </div>
+                    </div>
+                {% endif %}
+
+                <!-- Message Log -->
+                <div
+                    class="chat-messages"
+                    id="chatMessages"
+                    role="log"
+                    aria-live="polite"
+                    aria-label="Conversation with AgriBot"
+                >
+                    <!-- Welcome Message (visible when chat is empty) -->
+                    <div class="chat-welcome {% if chat_messages %}d-none{% endif %}" id="chatWelcome">
+                        <img
+                            src="{% static 'images/farmer-chatbot.webp' %}"
+                            alt="Farmer using AgriBot smartphone assistant in sunlit green crop field"
+                            class="chatbot-welcome-thumb mx-auto mb-3"
+                        >
+                        <h2 class="h5 fw-bold mb-2">Welcome, {{ user.username }}! I'm AgriBot.</h2>
+                        <p class="text-muted small mb-3 mx-auto" style="max-width: 480px;">
+                            Ask me anything about crop selection, NPK fertilizers, organic soil care, irrigation, pest prevention, or leaf symptoms. You can also ask follow-up questions anytime.
+                        </p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            {% for question in suggested_questions|slice:":4" %}
+                                <button
+                                    type="button"
+                                    class="chat-chip"
+                                    data-suggested-question="{{ question }}"
+                                >
+                                    <i class="bi bi-lightbulb me-1"></i>{{ question }}
+                                </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Existing Conversation History -->
+                    {% for item in chat_messages %}
+                        <div class="chat-turn" data-message-id="{{ item.id }}">
+                            <!-- Farmer message -->
+                            <div class="chat-row chat-row--user">
+                                <div class="chat-bubble-wrap">
+                                    <div class="chat-bubble chat-bubble--user">{{ item.user_message|linebreaksbr }}</div>
+                                    <div class="chat-meta text-end">
+                                        <span>You</span> &bull; <span>{{ item.created_at|date:"d M Y, h:i A" }} IST</span>
+                                    </div>
+                                </div>
+                                <span class="chat-avatar chat-avatar--user" aria-hidden="true">
+                                    <i class="bi bi-person-fill"></i>
+                                </span>
+                            </div>
+
+                            <!-- AgriBot reply -->
+                            <div class="chat-row chat-row--bot">
+                                <span class="chat-avatar chat-avatar--bot" aria-hidden="true">
+                                    <i class="bi bi-robot"></i>
+                                </span>
+                                <div class="chat-bubble-wrap">
+                                    <div class="chat-bubble chat-bubble--bot js-bot-text">{{ item.bot_response }}</div>
+                                    <div class="chat-meta">
+                                        <span>AgriBot</span> &bull; <span>{{ item.created_at|date:"d M Y, h:i A" }} IST</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+
+                    <!-- Loading / Typing Indicator -->
+                    <div class="chat-row chat-row--bot d-none" id="chatTypingIndicator" aria-hidden="true">
+                        <span class="chat-avatar chat-avatar--bot">
+                            <i class="bi bi-robot"></i>
+                        </span>
+                        <div class="chat-bubble-wrap">
+                            <div class="chat-bubble chat-bubble--bot chat-bubble--typing">
+                                <span class="small text-muted me-2">AgriBot is thinking</span>
+                                <span class="chat-dots" aria-hidden="true">
+                                    <span></span><span></span><span></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inline Error Alert -->
+                <div class="px-3 px-md-4 pt-2 d-none" id="chatErrorWrap">
+                    <div class="alert alert-danger alert-dismissible small py-2 px-3 mb-0 rounded-3 d-flex align-items-center justify-content-between gap-2" role="alert">
+                        <div>
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            <span id="chatErrorText"></span>
+                        </div>
+                        <button type="button" class="btn-close btn-sm position-static p-1" id="dismissChatErrorBtn" aria-label="Dismiss error"></button>
+                    </div>
+                </div>
+
+                <!-- Composer -->
+                <form
+                    id="chatForm"
+                    class="chat-composer"
+                    method="POST"
+                    action="{% url 'chatbot:send' %}"
+                    data-clear-url="{% url 'chatbot:clear' %}"
+                    data-login-url="{% url 'accounts:login' %}"
+                    data-timeout-seconds="{{ gemini_timeout_seconds|default:60 }}"
+                    novalidate
+                >
+                    {% csrf_token %}
+                    <label for="chatMessageInput" class="visually-hidden">Type your farming question</label>
+                    <div class="chat-input-row">
+                        <textarea
+                            id="chatMessageInput"
+                            name="message"
+                            class="form-control chat-textarea"
+                            rows="1"
+                            maxlength="{{ max_message_length }}"
+                            placeholder="Ask AgriBot about crops, fertilizers, soil care, or plant diseases..."
+                            aria-describedby="chatInputHelp"
+                            autocomplete="off"
+                        ></textarea>
+                        <button
+                            type="submit"
+                            class="btn btn-agri chat-send-btn"
+                            id="chatSendBtn"
+                            aria-label="Send message"
+                        >
+                            <i class="bi bi-send-fill"></i>
+                            <span class="d-none d-sm-inline ms-1">Send</span>
+                        </button>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2 gap-2 flex-wrap" id="chatInputHelp">
+                        <span class="text-muted small">
+                            Press <kbd class="chat-kbd">Enter</kbd> to send &bull; <kbd class="chat-kbd">Shift + Enter</kbd> for a new line
+                        </span>
+                        <span class="text-muted small" id="chatCharCount">0 / {{ max_message_length }}</span>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+
+        <!-- Right: Suggested Questions & AgriAstra Tools Sidebar -->
+        <div class="col-12 col-lg-4 agri-reveal agri-delay-2">
+            <div class="d-flex flex-column gap-4 h-100">
+
+                <!-- Suggested Questions -->
+                <div class="crop-panel">
+                    <h2 class="h6 fw-bold mb-2">
+                        <i class="bi bi-lightbulb-fill text-warning me-1"></i> Suggested Questions
+                    </h2>
+                    <p class="small text-muted mb-3">Tap any question to ask AgriBot right away.</p>
+                    <div class="d-flex flex-column gap-2">
+                        {% for question in suggested_questions %}
+                            <button
+                                type="button"
+                                class="chat-suggestion-item"
+                                data-suggested-question="{{ question }}"
+                            >
+                                <span>{{ question }}</span>
+                                <i class="bi bi-arrow-right-short fs-5 flex-shrink-0"></i>
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Helpful AgriAstra Tools -->
+                <div class="crop-panel">
+                    <h2 class="h6 fw-bold mb-2">
+                        <i class="bi bi-grid-fill text-success me-1"></i> More AgriAstra Tools
+                    </h2>
+                    <p class="small text-muted mb-3">
+                        Combine chat guidance with our ML-powered prediction tools.
+                    </p>
+                    <div class="d-flex flex-column gap-2">
+                        <a href="{% url 'disease_detection:detect' %}" class="chat-tool-link">
+                            <span class="chat-tool-icon"><i class="bi bi-camera-fill"></i></span>
+                            <span class="flex-grow-1">
+                                <span class="d-block fw-semibold small text-dark">Plant Disease Detection</span>
+                                <span class="d-block text-muted" style="font-size: 0.78rem;">Upload a leaf photo for ResNet50 analysis</span>
+                            </span>
+                            <i class="bi bi-chevron-right text-muted"></i>
+                        </a>
+                        <a href="{% url 'crop_recommendation:recommend' %}" class="chat-tool-link">
+                            <span class="chat-tool-icon"><i class="bi bi-tree-fill"></i></span>
+                            <span class="flex-grow-1">
+                                <span class="d-block fw-semibold small text-dark">Crop Recommendation</span>
+                                <span class="d-block text-muted" style="font-size: 0.78rem;">Match crops to N, P, K, pH &amp; weather</span>
+                            </span>
+                            <i class="bi bi-chevron-right text-muted"></i>
+                        </a>
+                        <a href="{% url 'fertilizer_recommendation:recommend' %}" class="chat-tool-link">
+                            <span class="chat-tool-icon"><i class="bi bi-droplet-fill"></i></span>
+                            <span class="flex-grow-1">
+                                <span class="d-block fw-semibold small text-dark">Fertilizer Recommendation</span>
+                                <span class="d-block text-muted" style="font-size: 0.78rem;">Check nutrient-matched fertilizer options</span>
+                            </span>
+                            <i class="bi bi-chevron-right text-muted"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Safety & Guidance Notice -->
+                <div class="crop-panel">
+                    <h2 class="h6 fw-bold mb-1">
+                        <i class="bi bi-shield-check text-success me-1"></i> Responsible Guidance
+                    </h2>
+                    <p class="small text-muted mb-0">
+                        AgriBot provides general AI-generated farming information and remembers your recent messages for follow-up questions. It never replaces lab soil testing or expert advice. Always confirm exact fertilizer or pesticide dosages with your local agricultural officer, Krishi Vigyan Kendra (KVK), or product label.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Clear Chat Confirmation Modal -->
+<div class="modal fade" id="clearChatModal" tabindex="-1" aria-labelledby="clearChatModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h2 class="modal-title h5 fw-bold" id="clearChatModalLabel">Clear your chat history?</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-muted small">
+                This will permanently remove all of your saved messages with AgriBot. Other farmers' conversations are not affected.
+            </div>
+            <div class="modal-footer border-top-0 pt-0">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" action="{% url 'chatbot:clear' %}" id="clearChatForm" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger rounded-pill px-4" id="confirmClearChatBtn">
+                        <i class="bi bi-trash3 me-1"></i> Clear History
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("chatMessageInput");
+    const sendBtn = document.getElementById("chatSendBtn");
+    const messagesEl = document.getElementById("chatMessages");
+    const welcomeEl = document.getElementById("chatWelcome");
+    const typingEl = document.getElementById("chatTypingIndicator");
+    const errorWrap = document.getElementById("chatErrorWrap");
+    const errorText = document.getElementById("chatErrorText");
+    const dismissErrorBtn = document.getElementById("dismissChatErrorBtn");
+    const charCountEl = document.getElementById("chatCharCount");
+    const chatCountText = document.getElementById("chatCountText");
+    const openClearBtn = document.getElementById("openClearChatBtn");
+    const clearChatForm = document.getElementById("clearChatForm");
+    const clearModalEl = document.getElementById("clearChatModal");
+
+    if (!form || !input || !sendBtn || !messagesEl) return;
+
+    const maxLength = parseInt(input.getAttribute("maxlength") || "2000", 10);
+    const backendTimeoutSeconds = parseInt(form.getAttribute("data-timeout-seconds") || "60", 10) || 60;
+    // Allow extra time for one transient backend retry plus overhead.
+    const requestTimeoutMs = Math.max(backendTimeoutSeconds * 1000 + 25000, 30000);
+    const sendUrl = form.getAttribute("action");
+    const loginUrl = form.getAttribute("data-login-url") || "/accounts/login/";
+    const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+    const csrfToken = csrfInput ? csrfInput.value : "";
+    const originalSendHtml = sendBtn.innerHTML;
+    let totalMessages = {{ total_messages|default:0 }};
+    let isSending = false;
+
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function formatInline(escapedText) {
+        return escapedText
+            .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+            .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+            .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+    }
+
+    function formatBotMarkdown(rawText) {
+        const escaped = escapeHtml(rawText || "").replace(/\r\n/g, "\n");
+        const lines = escaped.split("\n");
+        const htmlParts = [];
+        let listType = null;
+
+        function closeList() {
+            if (listType) {
+                htmlParts.push(listType === "ul" ? "</ul>" : "</ol>");
+                listType = null;
+            }
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line) {
+                closeList();
+                continue;
+            }
+            const ulMatch = line.match(/^[-*]\s+(.+)$/);
+            const olMatch = line.match(/^\d+\.\s+(.+)$/);
+            if (ulMatch) {
+                if (listType !== "ul") {
+                    closeList();
+                    htmlParts.push('<ul class="chat-md-list">');
+                    listType = "ul";
+                }
+                htmlParts.push("<li>" + formatInline(ulMatch[1]) + "</li>");
+            } else if (olMatch) {
+                if (listType !== "ol") {
+                    closeList();
+                    htmlParts.push('<ol class="chat-md-list">');
+                    listType = "ol";
+                }
+                htmlParts.push("<li>" + formatInline(olMatch[1]) + "</li>");
+            } else {
+                closeList();
+                htmlParts.push("<p>" + formatInline(line) + "</p>");
+            }
+        }
+        closeList();
+        return htmlParts.join("");
+    }
+
+    function renderExistingBotMessages() {
+        const nodes = messagesEl.querySelectorAll(".js-bot-text");
+        nodes.forEach(function (node) {
+            node.innerHTML = formatBotMarkdown(node.textContent);
+        });
+    }
+
+    function scrollToBottom() {
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function updateCounter() {
+        if (!charCountEl) return;
+        const len = input.value.length;
+        charCountEl.textContent = len + " / " + maxLength;
+        charCountEl.classList.toggle("text-danger", len >= maxLength);
+    }
+
+    function autoResize() {
+        input.style.height = "auto";
+        input.style.height = Math.min(input.scrollHeight, 140) + "px";
+    }
+
+    function updateCountBadge(count) {
+        totalMessages = count;
+        if (chatCountText) {
+            chatCountText.textContent = count + (count === 1 ? " message" : " messages");
+        }
+        if (openClearBtn) {
+            openClearBtn.disabled = count === 0;
+        }
+    }
+
+    function showError(msg) {
+        if (!errorWrap || !errorText) return;
+        errorText.textContent = msg;
+        errorWrap.classList.remove("d-none");
+    }
+
+    function hideError() {
+        if (!errorWrap || !errorText) return;
+        errorText.textContent = "";
+        errorWrap.classList.add("d-none");
+    }
+
+    function setLoading(loading) {
+        isSending = loading;
+        sendBtn.disabled = loading;
+        input.disabled = loading;
+        if (loading) {
+            sendBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+            if (typingEl) {
+                typingEl.classList.remove("d-none");
+                typingEl.setAttribute("aria-hidden", "false");
+            }
+            scrollToBottom();
+        } else {
+            sendBtn.innerHTML = originalSendHtml;
+            if (typingEl) {
+                typingEl.classList.add("d-none");
+                typingEl.setAttribute("aria-hidden", "true");
+            }
+        }
+    }
+
+    function appendTurn(data) {
+        if (welcomeEl) welcomeEl.classList.add("d-none");
+
+        const turn = document.createElement("div");
+        turn.className = "chat-turn";
+        if (data.id) turn.setAttribute("data-message-id", String(data.id));
+
+        const userHtml = escapeHtml(data.user_message).replace(/\r?\n/g, "<br>");
+        const botHtml = formatBotMarkdown(data.bot_response);
+        const safeTimestamp = escapeHtml(data.timestamp || "Just now");
+
+        turn.innerHTML =
+            '<div class="chat-row chat-row--user">' +
+                '<div class="chat-bubble-wrap">' +
+                    '<div class="chat-bubble chat-bubble--user">' + userHtml + "</div>" +
+                    '<div class="chat-meta text-end"><span>You</span> &bull; <span>' + safeTimestamp + "</span></div>" +
+                "</div>" +
+                '<span class="chat-avatar chat-avatar--user" aria-hidden="true"><i class="bi bi-person-fill"></i></span>' +
+            "</div>" +
+            '<div class="chat-row chat-row--bot">' +
+                '<span class="chat-avatar chat-avatar--bot" aria-hidden="true"><i class="bi bi-robot"></i></span>' +
+                '<div class="chat-bubble-wrap">' +
+                    '<div class="chat-bubble chat-bubble--bot">' + botHtml + "</div>" +
+                    '<div class="chat-meta"><span>AgriBot</span> &bull; <span>' + safeTimestamp + "</span></div>" +
+                "</div>" +
+            "</div>";
+
+        if (typingEl && typingEl.parentNode === messagesEl) {
+            messagesEl.insertBefore(turn, typingEl);
+        } else {
+            messagesEl.appendChild(turn);
+        }
+        updateCountBadge(totalMessages + 1);
+        scrollToBottom();
+    }
+
+    function restoreDraft(previousDraft) {
+        input.value = previousDraft;
+        autoResize();
+        updateCounter();
+    }
+
+    async function sendMessage(rawText) {
+        if (isSending) return;
+        const message = (rawText || "").trim();
+        hideError();
+
+        if (!message) {
+            showError("Please enter a farming question before sending.");
+            try { input.focus(); } catch (_) {}
+            return;
+        }
+        if (message.length > maxLength) {
+            showError("Please keep your question under " + maxLength + " characters.");
+            return;
+        }
+
+        const previousDraft = input.value;
+        input.value = "";
+        autoResize();
+        updateCounter();
+        setLoading(true);
+
+        const controller = typeof AbortController === "function" ? new AbortController() : null;
+        const timeoutHandle = controller
+            ? window.setTimeout(function () { controller.abort(); }, requestTimeoutMs)
+            : null;
+
+        try {
+            const fetchOptions = {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "X-CSRFToken": csrfToken,
+                    "X-Requested-With": "XMLHttpRequest",
+                },
+                body: JSON.stringify({ message: message }),
+            };
+            if (controller) fetchOptions.signal = controller.signal;
+
+            const response = await fetch(sendUrl, fetchOptions);
+
+            if (response.redirected || response.status === 401) {
+                window.location.href = loginUrl;
+                return;
+            }
+
+            let payload = null;
+            try {
+                payload = await response.json();
+            } catch (_) {
+                payload = null;
+            }
+
+            if (!response.ok || !payload || !payload.bot_response) {
+                restoreDraft(previousDraft);
+                const errMsg =
+                    (payload && payload.error) ||
+                    "Could not get a reply right now. Please try again in a moment.";
+                showError(errMsg);
+                return;
+            }
+
+            appendTurn(payload);
+        } catch (err) {
+            restoreDraft(previousDraft);
+            if (err && err.name === "AbortError") {
+                showError("AgriBot took too long to respond. Please try again.");
+            } else {
+                showError("Network error. Please check your internet connection and try again.");
+            }
+        } finally {
+            if (timeoutHandle !== null) window.clearTimeout(timeoutHandle);
+            setLoading(false);
+            try { input.focus(); } catch (_) {}
+        }
+    }
+
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        sendMessage(input.value);
+    });
+
+    input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage(input.value);
+        }
+    });
+
+    input.addEventListener("input", function () {
+        autoResize();
+        updateCounter();
+    });
+
+    if (dismissErrorBtn) {
+        dismissErrorBtn.addEventListener("click", hideError);
+    }
+
+    document.querySelectorAll("[data-suggested-question]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            const q = btn.getAttribute("data-suggested-question") || "";
+            if (!q || isSending) return;
+            input.value = q;
+            autoResize();
+            updateCounter();
+            sendMessage(q);
+        });
+    });
+
+    if (clearChatForm) {
+        const confirmClearBtn = document.getElementById("confirmClearChatBtn");
+        const originalClearHtml = confirmClearBtn ? confirmClearBtn.innerHTML : "";
+        clearChatForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            hideError();
+            if (confirmClearBtn) {
+                confirmClearBtn.disabled = true;
+                confirmClearBtn.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Clearing...';
+            }
+            try {
+                const response = await fetch(clearChatForm.getAttribute("action"), {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json",
+                        "X-CSRFToken": csrfToken,
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                });
+                if (response.redirected || response.status === 401) {
+                    window.location.href = loginUrl;
+                    return;
+                }
+                if (!response.ok) {
+                    showError("Could not clear chat history. Please try again.");
+                    return;
+                }
+                messagesEl.querySelectorAll(".chat-turn").forEach(function (el) {
+                    el.remove();
+                });
+                if (welcomeEl) welcomeEl.classList.remove("d-none");
+                updateCountBadge(0);
+                if (clearModalEl && window.bootstrap) {
+                    const modal = window.bootstrap.Modal.getInstance(clearModalEl);
+                    if (modal) modal.hide();
+                }
+            } catch (_) {
+                showError("Network error while clearing chat history.");
+            } finally {
+                if (confirmClearBtn) {
+                    confirmClearBtn.disabled = false;
+                    confirmClearBtn.innerHTML = originalClearHtml;
+                }
+            }
+        });
+    }
+
+    renderExistingBotMessages();
+    updateCounter();
+    scrollToBottom();
+})();
+</script>
+{% endblock %}

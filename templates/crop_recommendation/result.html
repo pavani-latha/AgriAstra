@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ record.crop_display_name }} — Crop Result{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="{% url 'crop_recommendation:recommend' %}" class="text-decoration-none text-success">Crop Recommendation</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Result</li>
+        </ol>
+    </nav>
+
+    <!-- Main Recommendation Card -->
+    <section class="crop-result-card agri-reveal mb-4">
+        <div class="row g-0 align-items-stretch">
+            <div class="col-12 col-lg-6">
+                <div class="crop-result-media h-100">
+                    <img
+                        src="{% static crop_image %}"
+                        alt="{{ record.crop_display_name }} crop"
+                        class="crop-result-img"
+                        decoding="async"
+                    >
+                </div>
+            </div>
+            <div class="col-12 col-lg-6 d-flex flex-column justify-content-center p-4 p-lg-5">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="crop-result-pill">
+                        <i class="bi bi-check-circle-fill me-1"></i> Best Suitable Crop
+                    </span>
+                    {% if record.model_used %}
+                        <span class="crop-model-pill">
+                            <i class="bi bi-cpu me-1"></i> {{ record.model_used }}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <h1 class="display-5 fw-bold text-success mb-2">{{ record.crop_display_name }}</h1>
+                <p class="text-muted mb-3">{{ crop_description }}</p>
+
+                {% if best_explanation %}
+                    <div class="crop-explain-box mb-3">
+                        <div class="small fw-semibold text-success mb-1">
+                            <i class="bi bi-compass me-1" aria-hidden="true"></i>
+                            Why this crop fits your inputs
+                        </div>
+                        <p class="small text-muted mb-0">{{ best_explanation.summary }}</p>
+                    </div>
+                {% endif %}
+
+                {% if top_probability is not None %}
+                    <div class="crop-prob-box mb-3">
+                        <div class="d-flex justify-content-between align-items-center small fw-semibold mb-1">
+                            <span>Model Probability Score</span>
+                            <span class="text-success">{{ top_probability }}%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;" role="progressbar" aria-label="Model probability score" aria-valuenow="{{ top_probability }}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar bg-success" style="width: {{ top_probability }}%;"></div>
+                        </div>
+                        <div class="form-text mt-1">
+                            Shows how strongly the model's trees agreed on this crop for your inputs. This is not guaranteed real-world accuracy and does not guarantee crop yield or farming success.
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="small text-muted mb-3">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Detailed probability breakdown was not stored for this earlier record.
+                    </p>
+                {% endif %}
+
+                {% if is_low_confidence %}
+                    <div class="crop-notice-amber mb-3" role="status">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi bi-exclamation-circle mt-1 flex-shrink-0" aria-hidden="true"></i>
+                            <div class="small">
+                                <strong>Mixed signals (below {{ low_confidence_threshold }}% probability):</strong>
+                                Your soil and climate combination shares traits with several crops, so the model spread its votes across multiple options. Compare the Best Suitable Crop alongside Alternative Crop 1 and Alternative Crop 2 below, and consult a local agricultural advisor before planting.
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="small text-muted mb-4">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    Saved on {{ record.created_at|date:"d M Y, h:i A" }} IST
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'crop_recommendation:recommend' %}" class="btn btn-agri">
+                        <i class="bi bi-arrow-repeat me-1"></i> Make Another Recommendation
+                    </a>
+                    <a href="{% url 'crop_recommendation:history' %}" class="btn btn-outline-agri">
+                        <i class="bi bi-clock-history me-1"></i> View History
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if range_warnings %}
+        <section class="crop-notice-amber agri-reveal agri-delay-1 mb-4" role="status">
+            <div class="d-flex align-items-start gap-2">
+                <i class="bi bi-info-circle-fill mt-1 flex-shrink-0" aria-hidden="true"></i>
+                <div class="small">
+                    <div class="fw-semibold mb-1">Input Outside Training Range</div>
+                    <p class="mb-2">
+                        One or more submitted values fall outside the range observed in the model's training dataset. Your original values were kept unchanged, but predictions outside this range may be less reliable.
+                    </p>
+                    <ul class="mb-0 ps-3">
+                        {% for warning in range_warnings %}
+                            <li>{{ warning.message }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </section>
+    {% endif %}
+
+    <!-- Two Alternative Crop Recommendations -->
+    <section class="crop-panel agri-reveal agri-delay-1 mb-4">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-list-stars text-success me-1"></i> Alternative Crops Ranked by Model
+                </h2>
+                <p class="text-muted small mb-0">
+                    The next highest-scoring distinct crops based on your actual soil and climate inputs. Scores are raw model probabilities, not guarantees of yield.
+                </p>
+            </div>
+        </div>
+
+        {% if has_saved_probabilities %}
+            <div class="row g-3">
+                {% for card in alternative_cards %}
+                    <div class="col-12 col-md-6">
+                        <div class="crop-alt-item h-100 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                                <span class="crop-alt-rank-pill">{{ card.heading }}</span>
+                                {% if card.crop %}
+                                    <span class="badge bg-success-subtle text-success rounded-pill px-3">
+                                        {{ card.probability_percent }}%
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                            {% if card.crop %}
+                                <div class="d-flex align-items-center gap-3 mb-2">
+                                    <img
+                                        src="{% static card.image %}"
+                                        alt="{{ card.display_name }} crop"
+                                        class="crop-alt-thumb"
+                                        loading="lazy"
+                                        decoding="async"
+                                    >
+                                    <div>
+                                        <h3 class="h5 fw-bold text-success mb-0">{{ card.display_name }}</h3>
+                                        <div class="small text-muted">Rank #{{ card.rank }} model score</div>
+                                    </div>
+                                </div>
+                                <div class="progress mb-2" style="height: 6px;" role="progressbar" aria-label="{{ card.display_name }} model probability score" aria-valuenow="{{ card.probability_percent }}" aria-valuemin="0" aria-valuemax="100">
+                                    <div class="progress-bar bg-success bg-opacity-75" style="width: {{ card.probability_percent }}%;"></div>
+                                </div>
+                                <p class="small text-muted mb-2">{{ card.description }}</p>
+                                {% if card.explanation %}
+                                    <p class="small text-muted mb-0 mt-auto pt-2 border-top crop-alt-explain">
+                                        <strong class="text-dark">Match check:</strong> {{ card.explanation.summary }}
+                                    </p>
+                                {% endif %}
+                            {% else %}
+                                <p class="small text-muted mb-0 my-auto">
+                                    <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                                    No additional distinct crop received a non-zero probability from the model for these inputs. The model concentrated its votes on the higher-ranked option(s).
+                                </p>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="small text-muted mb-0">
+                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                Alternative crop predictions were not stored for this earlier record.
+            </p>
+        {% endif %}
+    </section>
+
+    <!-- Submitted Inputs Summary -->
+    <section class="crop-panel agri-reveal agri-delay-2">
+        <h2 class="h5 fw-bold mb-3">
+            <i class="bi bi-clipboard2-data text-success me-1"></i> Submitted Soil &amp; Climate Inputs
+        </h2>
+        <div class="row g-3">
+            <div class="col-6 col-md-4 col-lg">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Nitrogen (N)</div>
+                    <div class="crop-metric-value">{{ record.nitrogen|floatformat:"-2" }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Phosphorus (P)</div>
+                    <div class="crop-metric-value">{{ record.phosphorus|floatformat:"-2" }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Potassium (K)</div>
+                    <div class="crop-metric-value">{{ record.potassium|floatformat:"-2" }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 col-lg">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Temperature</div>
+                    <div class="crop-metric-value">{{ record.temperature|floatformat:"-2" }} <small>°C</small></div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 col-lg">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Humidity</div>
+                    <div class="crop-metric-value">{{ record.humidity|floatformat:"-2" }} <small>%</small></div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 col-lg">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Soil pH</div>
+                    <div class="crop-metric-value">{{ record.ph|floatformat:"-2" }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 col-lg">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Rainfall</div>
+                    <div class="crop-metric-value">{{ record.rainfall|floatformat:"-2" }} <small>mm</small></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+{% endblock %}

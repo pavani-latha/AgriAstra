@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Weather Information{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Weather Information</li>
+        </ol>
+    </nav>
+
+    <!-- Page Header Banner -->
+    <section
+        class="module-hero module-hero--photo agri-reveal mb-4"
+        style="background-image: url('{% static 'images/weather-farmland.webp' %}');"
+    >
+        <div class="row align-items-center g-3 position-relative" style="z-index: 1;">
+            <div class="col-12 col-lg-8">
+                <div class="dashboard-hero-badge">
+                    <i class="bi bi-cloud-sun-fill text-warning"></i>
+                    <span>Weather &amp; Forecast &bull; Open-Meteo</span>
+                </div>
+                <h1 class="h2 fw-bold mb-2">Local Weather for Smarter Farming</h1>
+                <p class="mb-0 module-hero-subtitle">
+                    Check current conditions, a 7-day forecast, and practical weather-based suggestions for your village, town, or saved farm location.
+                </p>
+            </div>
+            <div class="col-12 col-lg-4 text-lg-end">
+                {% if saved_location %}
+                    <a
+                        href="{% url 'weather:home' %}?use_saved=1"
+                        class="btn btn-light fw-semibold rounded-pill px-4 shadow-sm"
+                    >
+                        <i class="bi bi-geo-alt-fill me-1 text-success"></i> Use My Farm Location
+                    </a>
+                {% else %}
+                    <a
+                        href="{% url 'accounts:edit_profile' %}"
+                        class="btn btn-light fw-semibold rounded-pill px-4 shadow-sm"
+                    >
+                        <i class="bi bi-plus-circle me-1 text-success"></i> Save Farm Location
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Location Search Panel -->
+    <section class="crop-panel agri-reveal agri-delay-1 mb-4">
+        <form method="GET" action="{% url 'weather:home' %}" id="weatherSearchForm" novalidate>
+            <label for="{{ form.location.id_for_label }}" class="form-label fw-semibold small mb-2">
+                <i class="bi bi-search text-success me-1"></i> Search by village, town, or city
+            </label>
+            <div class="d-flex flex-column flex-sm-row gap-2">
+                <div class="flex-grow-1">
+                    {{ form.location }}
+                </div>
+                <button type="submit" class="btn btn-agri btn-lg px-4 flex-shrink-0" id="weatherSearchBtn">
+                    <i class="bi bi-cloud-search me-1"></i> Get Weather
+                </button>
+            </div>
+            {% if saved_location %}
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2 small text-muted">
+                    <span>Saved farm location:</span>
+                    <a href="{% url 'weather:home' %}?use_saved=1" class="profile-crop-pill text-decoration-none">
+                        <i class="bi bi-geo-alt-fill me-1"></i>{{ saved_location }}
+                    </a>
+                </div>
+            {% else %}
+                <div class="small text-muted mt-2">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Tip: Save your farm location in <a href="{% url 'accounts:edit_profile' %}" class="auth-link">Edit Profile</a> to load local weather automatically.
+                </div>
+            {% endif %}
+        </form>
+    </section>
+
+    {% if error_message %}
+        <div class="alert alert-danger rounded-4 shadow-sm mb-4 d-flex align-items-start gap-2 agri-reveal" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5 lh-1 mt-1 flex-shrink-0"></i>
+            <div>
+                <div class="fw-semibold">Unable to load weather</div>
+                <div class="small">{{ error_message }}</div>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if weather %}
+        <!-- Alternative Matching Locations -->
+        {% if weather.alternatives %}
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3 agri-reveal">
+                <span class="small text-muted">Did you mean:</span>
+                {% for alt in weather.alternatives %}
+                    <a
+                        href="{% url 'weather:home' %}?location={{ alt.display_name|urlencode }}"
+                        class="chat-chip text-decoration-none"
+                    >
+                        <i class="bi bi-geo-alt me-1"></i>{{ alt.display_name }}
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Current Weather Hero Card -->
+        <section class="weather-current-card weather-tone--{{ weather.current.tone }} agri-reveal agri-delay-1 mb-4">
+            <div class="row align-items-center g-4">
+                <div class="col-12 col-lg-6">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span class="weather-badge">
+                            <i class="bi bi-geo-alt-fill me-1"></i>{{ weather.location.display_name }}
+                        </span>
+                        {% if using_saved_location %}
+                            <span class="weather-badge">
+                                <i class="bi bi-house-heart me-1"></i>Saved Farm
+                            </span>
+                        {% endif %}
+                        {% if weather.from_cache %}
+                            <span class="weather-badge" title="Loaded from short-term cache to keep lookups fast">
+                                <i class="bi bi-lightning-charge-fill me-1"></i>Cached
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3 mt-2">
+                        <div class="weather-main-icon" aria-hidden="true">
+                            <i class="bi {{ weather.current.icon }}"></i>
+                        </div>
+                        <div>
+                            <div class="weather-temp-display">
+                                {% if weather.current.temperature is not None %}
+                                    {{ weather.current.temperature|floatformat:1 }}&deg;C
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </div>
+                            <div class="weather-condition-label">{{ weather.current.condition }}</div>
+                            {% if weather.current.feels_like is not None %}
+                                <div class="weather-sub-label">
+                                    Feels like {{ weather.current.feels_like|floatformat:1 }}&deg;C
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <div class="weather-metric-tile">
+                                <i class="bi bi-droplet-fill weather-metric-icon"></i>
+                                <div>
+                                    <div class="weather-metric-label">Humidity</div>
+                                    <div class="weather-metric-value">
+                                        {% if weather.current.humidity is not None %}
+                                            {{ weather.current.humidity }}%
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="weather-metric-tile">
+                                <i class="bi bi-wind weather-metric-icon"></i>
+                                <div>
+                                    <div class="weather-metric-label">Wind Speed</div>
+                                    <div class="weather-metric-value">
+                                        {% if weather.current.wind_speed is not None %}
+                                            {{ weather.current.wind_speed|floatformat:1 }} km/h
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="weather-metric-tile">
+                                <i class="bi bi-cloud-rain-fill weather-metric-icon"></i>
+                                <div>
+                                    <div class="weather-metric-label">Rainfall (Current)</div>
+                                    <div class="weather-metric-value">
+                                        {% if weather.current.rainfall is not None %}
+                                            {{ weather.current.rainfall|floatformat:1 }} mm
+                                        {% else %}
+                                            0.0 mm
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="weather-metric-tile">
+                                <i class="bi bi-clock-fill weather-metric-icon"></i>
+                                <div>
+                                    <div class="weather-metric-label">Local Time</div>
+                                    <div class="weather-metric-value weather-metric-value--sm">
+                                        {% if weather.current.observed_at %}
+                                            {{ weather.current.observed_at }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7-Day Forecast -->
+        <section class="crop-panel agri-reveal agri-delay-2 mb-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+                <div class="crop-section-title">
+                    <span class="crop-section-icon"><i class="bi bi-calendar-week"></i></span>
+                    <div>
+                        <h2 class="h5 fw-bold mb-0">7-Day Weather Forecast</h2>
+                        <p class="text-muted small mb-0">Daily minimum/maximum temperatures, rain probability, and expected rainfall.</p>
+                    </div>
+                </div>
+                <span class="agri-count-pill">
+                    <i class="bi bi-thermometer-half"></i>
+                    <span>{{ weather.forecast|length }}-day outlook</span>
+                </span>
+            </div>
+
+            <div class="weather-forecast-grid">
+                {% for day in weather.forecast %}
+                    <div class="weather-day-card">
+                        <div class="weather-day-name">{{ day.day_label }}</div>
+                        <div class="weather-day-date">{{ day.short_date }}</div>
+                        <div class="weather-day-icon weather-icon--{{ day.tone }}" aria-hidden="true">
+                            <i class="bi {{ day.icon }}"></i>
+                        </div>
+                        <div class="weather-day-condition">{{ day.condition }}</div>
+                        <div class="weather-day-temps">
+                            <span class="weather-temp-max">
+                                {% if day.temp_max is not None %}{{ day.temp_max|floatformat:0 }}&deg;{% else %}--{% endif %}
+                            </span>
+                            <span class="text-muted">/</span>
+                            <span class="weather-temp-min">
+                                {% if day.temp_min is not None %}{{ day.temp_min|floatformat:0 }}&deg;{% else %}--{% endif %}
+                            </span>
+                        </div>
+                        <div class="weather-day-rain">
+                            <div>
+                                <i class="bi bi-umbrella me-1 text-primary"></i>
+                                {% if day.rain_probability is not None %}{{ day.rain_probability }}%{% else %}N/A{% endif %}
+                            </div>
+                            <div class="text-muted">
+                                {% if day.precipitation_sum is not None %}{{ day.precipitation_sum|floatformat:1 }} mm{% else %}--{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">Forecast data is temporarily unavailable.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- General Farming Suggestions -->
+        <section class="crop-panel agri-reveal agri-delay-3 mb-4">
+            <div class="crop-section-title mb-3">
+                <span class="crop-section-icon"><i class="bi bi-lightbulb-fill"></i></span>
+                <div>
+                    <h2 class="h5 fw-bold mb-0">Weather-Based Farming Suggestions</h2>
+                    <p class="text-muted small mb-0">Simple precautions tailored to current and upcoming conditions.</p>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                {% for tip in weather.recommendations %}
+                    <div class="col-12 col-md-6">
+                        <div class="weather-tip-card weather-tip--{{ tip.tone }} h-100">
+                            <div class="d-flex align-items-start gap-3">
+                                <span class="weather-tip-icon" aria-hidden="true">
+                                    <i class="bi {{ tip.icon }}"></i>
+                                </span>
+                                <div>
+                                    <div class="weather-tip-category">{{ tip.category }}</div>
+                                    <h3 class="h6 fw-bold mb-1">{{ tip.title }}</h3>
+                                    <p class="small text-muted mb-0">{{ tip.detail }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="crop-notice-amber small d-flex align-items-start gap-2">
+                <i class="bi bi-info-circle-fill fs-6 lh-1 mt-1 flex-shrink-0"></i>
+                <div>
+                    <strong>General Suggestions Only:</strong>
+                    These tips are automated, general weather-based suggestions &mdash; not guaranteed agricultural advice. Always consider your specific crop stage, soil moisture, official product labels, and local agricultural officer or Krishi Vigyan Kendra (KVK) guidance before applying inputs or changing irrigation schedules.
+                </div>
+            </div>
+        </section>
+
+        <p class="small text-muted text-center mb-0">
+            Weather data provided by <strong>Open-Meteo</strong>. Responses are cached briefly (15 minutes) for faster loading.
+        </p>
+
+    {% elif not error_message %}
+        <!-- Empty / Initial State when farmer has no saved location -->
+        <section class="crop-panel text-center py-5 agri-reveal agri-delay-2">
+            <div class="crop-empty-icon mx-auto mb-3" aria-hidden="true">
+                <i class="bi bi-cloud-sun"></i>
+            </div>
+            <h2 class="h5 fw-bold mb-2">Check your local farm weather</h2>
+            <p class="text-muted small mb-3 mx-auto" style="max-width: 460px;">
+                Search for any village, town, or city above to see live weather conditions, a 7-day forecast, and practical farming suggestions.
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a href="{% url 'weather:home' %}?location=Guntur" class="chat-chip text-decoration-none">Guntur</a>
+                <a href="{% url 'weather:home' %}?location=Pune" class="chat-chip text-decoration-none">Pune</a>
+                <a href="{% url 'weather:home' %}?location=Coimbatore" class="chat-chip text-decoration-none">Coimbatore</a>
+                <a href="{% url 'weather:home' %}?location=Ludhiana" class="chat-chip text-decoration-none">Ludhiana</a>
+            </div>
+        </section>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form = document.getElementById("weatherSearchForm");
+    const btn = document.getElementById("weatherSearchBtn");
+    if (!form || !btn) return;
+    const originalHtml = btn.innerHTML;
+    let submitting = false;
+
+    form.addEventListener("submit", function (e) {
+        if (submitting) {
+            e.preventDefault();
+            return;
+        }
+        submitting = true;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading...';
+    });
+
+    window.addEventListener("pageshow", function (e) {
+        if (e.persisted) {
+            submitting = false;
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+        }
+    });
+})();
+</script>
+{% endblock %}

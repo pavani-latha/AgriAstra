@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Comment{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-7">
+
+            <!-- Breadcrumb -->
+            <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+                <ol class="breadcrumb small mb-0">
+                    <li class="breadcrumb-item">
+                        <a href="{% url 'community:feed' %}" class="text-decoration-none text-success">Farmer Community</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="{% url 'community:post_detail' pk=post.pk %}" class="text-decoration-none text-success">Post #{{ post.pk }}</a>
+                    </li>
+                    <li class="breadcrumb-item active" aria-current="page">Edit Comment</li>
+                </ol>
+            </nav>
+
+            <section class="crop-panel agri-reveal agri-delay-1">
+                <div class="crop-section-title mb-3">
+                    <span class="crop-section-icon"><i class="bi bi-chat-square-text"></i></span>
+                    <div>
+                        <h1 class="h5 fw-bold mb-0">Edit Your Comment</h1>
+                        <p class="text-muted small mb-0">Update your reply below.</p>
+                    </div>
+                </div>
+
+                <form method="POST" novalidate>
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ form.content.id_for_label }}" class="form-label fw-semibold small">{{ form.content.label }}</label>
+                        {{ form.content }}
+                        {% if form.content.errors %}
+                            <div class="text-danger small mt-1" role="alert">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                {{ form.content.errors|join:" " }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex flex-column flex-sm-row gap-2 pt-2">
+                        <button type="submit" class="btn btn-agri px-4">
+                            <i class="bi bi-check2-circle me-1"></i> Save Comment
+                        </button>
+                        <a href="{% url 'community:post_detail' pk=post.pk %}" class="btn btn-outline-secondary px-4 rounded-3">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </section>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

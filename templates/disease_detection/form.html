@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Plant Disease Detection{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Plant Disease Detection</li>
+        </ol>
+    </nav>
+
+    <!-- Page Header Banner -->
+    <section
+        class="module-hero module-hero--photo agri-reveal mb-4"
+        style="background-image: url('{% static 'images/disease-detection.webp' %}');"
+    >
+        <div class="row align-items-center g-3 position-relative" style="z-index: 1;">
+            <div class="col-12 col-lg-8">
+                <div class="dashboard-hero-badge">
+                    <i class="bi bi-camera-fill"></i>
+                    <span>ResNet50 Deep Learning</span>
+                </div>
+                <h1 class="h2 fw-bold mb-2">Scan a Plant Leaf for Diseases</h1>
+                <p class="mb-0 module-hero-subtitle">
+                    Upload a clear, close-up photograph of a single plant leaf. Our ResNet50 model analyzes it across 38 PlantVillage crop and disease categories and returns practical IPM guidance.
+                </p>
+            </div>
+            <div class="col-12 col-lg-4 text-lg-end">
+                <a href="{% url 'disease_detection:history' %}" class="btn btn-light fw-semibold rounded-pill px-4 shadow-sm">
+                    <i class="bi bi-clock-history me-1 text-success"></i>
+                    Scan History
+                    {% if recent_count %}
+                        <span class="badge bg-success ms-1 rounded-pill">{{ recent_count }}</span>
+                    {% endif %}
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="row g-4">
+
+        <!-- Left: Upload Form -->
+        <div class="col-12 col-lg-8 agri-reveal agri-delay-1">
+            <div class="crop-panel">
+                <form method="POST" enctype="multipart/form-data" novalidate id="diseaseScanForm">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger rounded-3 small mb-4" role="alert">
+                            {% for error in form.non_field_errors %}
+                                <div><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="crop-section-title mb-3">
+                        <span class="crop-section-icon"><i class="bi bi-cloud-arrow-up-fill"></i></span>
+                        <div>
+                            <h2 class="h6 fw-bold mb-0">Upload Leaf Photograph</h2>
+                            <p class="text-muted small mb-0">{{ form.image.help_text }}</p>
+                        </div>
+                    </div>
+
+                    <!-- Dropzone / File Picker -->
+                    <div class="disease-dropzone mb-3" id="diseaseDropzone" tabindex="0" role="button" aria-label="Choose a plant leaf image to upload">
+                        {{ form.image }}
+
+                        <div id="dropzonePlaceholder" class="text-center py-4">
+                            <img
+                                src="{% static 'images/disease-leaf-scan.webp' %}"
+                                alt="Botanical leaf scan illustration"
+                                class="disease-empty-graphic mx-auto mb-3"
+                            >
+                            <h3 class="h6 fw-bold mb-1">Drag and drop your leaf image here</h3>
+                            <p class="text-muted small mb-3">or browse a clear single-leaf photo from your device</p>
+                            <span class="btn btn-agri btn-sm px-3 mb-3">
+                                <i class="bi bi-folder2-open me-1"></i> Browse Image
+                            </span>
+                            <div class="d-flex flex-wrap justify-content-center gap-1">
+                                <span class="disease-format-pill">JPG / JPEG</span>
+                                <span class="disease-format-pill">PNG</span>
+                                <span class="disease-format-pill">WEBP</span>
+                                <span class="disease-format-pill">Max {{ max_upload_mb }} MB</span>
+                            </div>
+                        </div>
+
+                        <div id="dropzonePreview" class="d-none text-center">
+                            <img id="leafPreviewImg" src="" alt="Selected plant leaf preview" class="disease-preview-img mb-3">
+                            <div class="small fw-medium text-muted mb-3" id="leafFileMeta"></div>
+                            <div class="d-flex flex-wrap justify-content-center gap-2">
+                                <button type="button" class="btn btn-outline-agri btn-sm rounded-pill px-3" id="changeImageBtn">
+                                    <i class="bi bi-arrow-repeat me-1"></i> Change Image
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" id="removePreviewBtn">
+                                    <i class="bi bi-trash3 me-1"></i> Remove
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="scanningOverlay" class="disease-scanning-overlay d-none" aria-hidden="true">
+                            <div class="spinner-border text-success" style="width: 2.5rem; height: 2.5rem;" role="status"></div>
+                            <div class="fw-bold text-success">Analyzing leaf with ResNet50...</div>
+                            <div class="small text-muted">Please wait a moment while we check 38 plant disease classes.</div>
+                        </div>
+                    </div>
+
+                    {% if form.image.errors %}
+                        <div class="alert alert-danger rounded-3 small py-2 mb-3" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            {{ form.image.errors|join:" " }}
+                        </div>
+                    {% endif %}
+
+                    <div class="alert alert-danger rounded-3 small py-2 mb-3 d-none" id="clientValidationAlert" role="alert"></div>
+
+                    <!-- Actions -->
+                    <div class="d-flex flex-column flex-sm-row gap-2 pt-1">
+                        <button type="submit" class="btn btn-agri btn-lg px-4" id="diseaseSubmitBtn">
+                            <i class="bi bi-search me-1"></i> Scan Leaf
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-lg px-4 rounded-3" id="clearScanBtn">
+                            Clear Image
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right: Guidance Sidebar -->
+        <div class="col-12 col-lg-4 agri-reveal agri-delay-2">
+            <div class="crop-panel h-100 d-flex flex-column gap-3">
+                <div class="sidebar-visual-wrap">
+                    <img
+                        src="{% static 'images/disease-detection.webp' %}"
+                        alt="Comparison of healthy green plant leaf and leaf with early spots"
+                        class="sidebar-visual-img"
+                        loading="lazy"
+                    >
+                </div>
+
+                <div>
+                    <h2 class="h6 fw-bold mb-2">
+                        <i class="bi bi-camera text-success me-1"></i> Photo Tips for Better Scans
+                    </h2>
+                    <ul class="list-unstyled small text-muted mb-0 d-flex flex-column gap-2">
+                        <li class="d-flex gap-2">
+                            <i class="bi bi-check2-circle text-success mt-1"></i>
+                            <span>Photograph a <strong>single leaf</strong> filling most of the frame against a plain background.</span>
+                        </li>
+                        <li class="d-flex gap-2">
+                            <i class="bi bi-check2-circle text-success mt-1"></i>
+                            <span>Use bright, even daylight and avoid heavy shadows or camera blur.</span>
+                        </li>
+                        <li class="d-flex gap-2">
+                            <i class="bi bi-check2-circle text-success mt-1"></i>
+                            <span>Ensure visible spots, discoloration, or curling are clearly in focus.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                {% if supported_crops %}
+                    <hr class="my-1 opacity-25">
+                    <div>
+                        <h3 class="h6 fw-bold mb-2">
+                            <i class="bi bi-list-check text-success me-1"></i> Supported Crops ({{ supported_crops|length }})
+                        </h3>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for crop in supported_crops %}
+                                <span class="badge crop-alt-badge fw-normal">{{ crop }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                <hr class="my-1 opacity-25">
+                <div>
+                    <h3 class="h6 fw-bold mb-1">
+                        <i class="bi bi-info-circle text-success me-1"></i> Dataset &amp; License Notice
+                    </h3>
+                    <p class="small text-muted mb-0">
+                        ResNet50 trained on <strong>PlantVillage</strong> (54,284 images, 38 classes, <strong>CC BY-SA 3.0</strong>, Mohanty et al., 2016). Field photos with cluttered backgrounds or unsupported crops may yield lower confidence. Always confirm serious outbreaks with a local agricultural specialist.
+                    </p>
+                </div>
+
+                <div class="mt-auto pt-2">
+                    <a href="{% url 'disease_detection:history' %}" class="btn btn-outline-agri w-100">
+                        <i class="bi bi-clock-history me-1"></i> View Scan History
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form = document.getElementById("diseaseScanForm");
+    const dropzone = document.getElementById("diseaseDropzone");
+    const fileInput = document.getElementById("leafImageInput");
+    const placeholder = document.getElementById("dropzonePlaceholder");
+    const preview = document.getElementById("dropzonePreview");
+    const previewImg = document.getElementById("leafPreviewImg");
+    const fileMeta = document.getElementById("leafFileMeta");
+    const changeBtn = document.getElementById("changeImageBtn");
+    const removePreviewBtn = document.getElementById("removePreviewBtn");
+    const clearBtn = document.getElementById("clearScanBtn");
+    const scanningOverlay = document.getElementById("scanningOverlay");
+    const submitBtn = document.getElementById("diseaseSubmitBtn");
+    const alertBox = document.getElementById("clientValidationAlert");
+    if (!form || !dropzone || !fileInput || !submitBtn) return;
+
+    const maxBytes = {{ max_upload_mb }} * 1024 * 1024;
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    const allowedExts = [".jpg", ".jpeg", ".png", ".webp"];
+    const originalSubmitHtml = submitBtn.innerHTML;
+    let isSubmitting = false;
+
+    function showError(msg) {
+        alertBox.textContent = msg;
+        alertBox.classList.remove("d-none");
+    }
+
+    function clearError() {
+        alertBox.textContent = "";
+        alertBox.classList.add("d-none");
+    }
+
+    function resetPreview() {
+        fileInput.value = "";
+        previewImg.src = "";
+        fileMeta.textContent = "";
+        preview.classList.add("d-none");
+        placeholder.classList.remove("d-none");
+        clearError();
+    }
+
+    function showFilePreview(file) {
+        clearError();
+        if (!file) {
+            resetPreview();
+            return;
+        }
+        const lowerName = (file.name || "").toLowerCase();
+        const extOk = allowedExts.some((ext) => lowerName.endsWith(ext));
+        const typeOk = !file.type || allowedTypes.includes(file.type);
+        if (!extOk || !typeOk) {
+            resetPreview();
+            showError("Unsupported file format. Please select a JPG, JPEG, PNG, or WEBP image.");
+            return;
+        }
+        if (file.size > maxBytes) {
+            const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+            resetPreview();
+            showError("Image file is too large (" + sizeMb + " MB). Maximum allowed size is {{ max_upload_mb }} MB.");
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            previewImg.src = e.target.result;
+            const kb = Math.round(file.size / 1024);
+            fileMeta.textContent = file.name + " (" + (kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB") + ")";
+            placeholder.classList.add("d-none");
+            preview.classList.remove("d-none");
+        };
+        reader.readAsDataURL(file);
+    }
+
+    dropzone.addEventListener("click", function (e) {
+        if (e.target.closest("#changeImageBtn") || e.target.closest("#removePreviewBtn")) return;
+        fileInput.click();
+    });
+
+    dropzone.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            fileInput.click();
+        }
+    });
+
+    if (changeBtn) {
+        changeBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            fileInput.click();
+        });
+    }
+
+    if (removePreviewBtn) {
+        removePreviewBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            resetPreview();
+        });
+    }
+
+    if (clearBtn) {
+        clearBtn.addEventListener("click", resetPreview);
+    }
+
+    fileInput.addEventListener("change", function () {
+        showFilePreview(fileInput.files && fileInput.files[0]);
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+        dropzone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.add("disease-dropzone--active");
+        });
+    });
+
+    ["dragleave", "drop"].forEach((evt) => {
+        dropzone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.remove("disease-dropzone--active");
+        });
+    });
+
+    dropzone.addEventListener("drop", function (e) {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length > 0) {
+            fileInput.files = dt.files;
+            showFilePreview(dt.files[0]);
+        }
+    });
+
+    form.addEventListener("submit", function (e) {
+        if (isSubmitting) {
+            e.preventDefault();
+            return;
+        }
+        isSubmitting = true;
+        submitBtn.disabled = true;
+        submitBtn.setAttribute("aria-busy", "true");
+        submitBtn.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' +
+            "Scanning leaf...";
+        if (scanningOverlay) {
+            scanningOverlay.classList.remove("d-none");
+            scanningOverlay.setAttribute("aria-hidden", "false");
+        }
+    });
+
+    window.addEventListener("pageshow", function (e) {
+        if (e.persisted) {
+            isSubmitting = false;
+            submitBtn.disabled = false;
+            submitBtn.removeAttribute("aria-busy");
+            submitBtn.innerHTML = originalSubmitHtml;
+            if (scanningOverlay) {
+                scanningOverlay.classList.add("d-none");
+                scanningOverlay.setAttribute("aria-hidden", "true");
+            }
+        }
+    });
+})();
+</script>
+{% endblock %}

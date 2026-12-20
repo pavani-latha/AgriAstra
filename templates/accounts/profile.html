@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Farmer Profile{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Farmer Profile</li>
+        </ol>
+    </nav>
+
+    <!-- Profile Hero Header -->
+    <section
+        class="module-hero module-hero--photo agri-reveal mb-4"
+        style="background-image: url('{% static 'images/hero-farmland.webp' %}');"
+    >
+        <div class="row align-items-center g-4 position-relative" style="z-index: 1;">
+            <div class="col-12 col-md-auto text-center text-md-start">
+                {% if profile.profile_picture %}
+                    <img
+                        src="{{ profile.profile_picture.url }}"
+                        alt="{{ profile.display_name }} profile picture"
+                        class="profile-avatar-lg mx-auto mx-md-0"
+                    >
+                {% else %}
+                    <div class="profile-avatar-lg profile-avatar-fallback mx-auto mx-md-0" aria-label="Default avatar">
+                        {{ profile.initials }}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="col-12 col-md text-center text-md-start">
+                <div class="dashboard-hero-badge mb-2">
+                    <i class="bi bi-person-badge-fill"></i>
+                    <span>Farmer Profile</span>
+                </div>
+                <h1 class="h2 fw-bold mb-1">{{ profile.display_name }}</h1>
+                <p class="mb-2 module-hero-subtitle">
+                    @{{ user.username }}
+                    {% if profile.location %}
+                        &bull; <i class="bi bi-geo-alt-fill ms-1"></i> {{ profile.location }}
+                    {% endif %}
+                </p>
+                <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2">
+                    {% if profile.farm_name %}
+                        <span class="profile-hero-chip">
+                            <i class="bi bi-house-heart me-1"></i>{{ profile.farm_name }}
+                        </span>
+                    {% endif %}
+                    {% if profile.soil_type %}
+                        <span class="profile-hero-chip">
+                            <i class="bi bi-layers me-1"></i>{{ profile.soil_type }} Soil
+                        </span>
+                    {% endif %}
+                    {% if profile.formatted_land_size %}
+                        <span class="profile-hero-chip">
+                            <i class="bi bi-rulers me-1"></i>{{ profile.formatted_land_size }}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-12 col-md-auto text-center text-md-end">
+                <a href="{% url 'accounts:edit_profile' %}" class="btn btn-light fw-semibold rounded-pill px-4 shadow-sm">
+                    <i class="bi bi-pencil-square me-1 text-success"></i> Edit Profile
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="row g-4">
+
+        <!-- Left Column: Personal & Farm Details -->
+        <div class="col-12 col-lg-8 d-flex flex-column gap-4 agri-reveal agri-delay-1">
+
+            <!-- Personal Details -->
+            <section class="crop-panel">
+                <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+                    <div class="crop-section-title">
+                        <span class="crop-section-icon"><i class="bi bi-person-lines-fill"></i></span>
+                        <div>
+                            <h2 class="h6 fw-bold mb-0">Personal Details</h2>
+                            <p class="text-muted small mb-0">Your account and contact information.</p>
+                        </div>
+                    </div>
+                    <a href="{% url 'accounts:edit_profile' %}" class="btn btn-outline-agri btn-sm">
+                        <i class="bi bi-pencil me-1"></i> Update
+                    </a>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <div class="profile-detail-box">
+                            <div class="profile-detail-label">Username</div>
+                            <div class="profile-detail-value">{{ user.username }}</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <div class="profile-detail-box">
+                            <div class="profile-detail-label">Full Name</div>
+                            <div class="profile-detail-value">
+                                {% if user.get_full_name %}
+                                    {{ user.get_full_name }}
+                                {% else %}
+                                    <span class="text-muted fw-normal">Not added yet</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <div class="profile-detail-box">
+                            <div class="profile-detail-label">Email Address</div>
+                            <div class="profile-detail-value">
+                                {% if user.email %}
+                                    {{ user.email }}
+                                {% else %}
+                                    <span class="text-muted fw-normal">Not added yet</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <div class="profile-detail-box">
+                            <div class="profile-detail-label">Phone Number</div>
+                            <div class="profile-detail-value">
+                                {% if profile.phone_number %}
+                                    {{ profile.phone_number }}
+                                {% else %}
+                                    <span class="text-muted fw-normal">Not added yet</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="profile-detail-box">
+                            <div class="profile-detail-label">About Me</div>
+                            <div class="profile-detail-value fw-normal">
+                                {% if profile.bio %}
+                                    {{ profile.bio|linebreaksbr }}
+                                {% else %}
+                                    <span class="text-muted">Share a short note about your farming experience by editing your profile.</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Farm Details -->
+            <section class="crop-panel">
+                <div class="crop-section-title mb-3">
+                    <span class="crop-section-icon"><i class="bi bi-tree-fill"></i></span>
+                    <div>
+                        <h2 class="h6 fw-bold mb-0">Farm Details</h2>
+                        <p class="text-muted small mb-0">Key details about your land, soil, and crops.</p>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <div class="profile-detail-box">
+                            <div class="profile-detail-label">Farm Name</div>
+                            <div class="profile-detail-value">
+                                {% if profile.farm_name %}
+                                    {{ profile.farm_name }}
+                                {% else %}
+                                    <span class="text-muted fw-normal">Not added yet</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <div class="profile-detail-box">
+                            <div class="profile-detail-label">Farm Location</div>
+                            <div class="profile-detail-value">
+                                {% if profile.location %}
+                                    {{ profile.location }}
+                                {% else %}
+                                    <span class="text-muted fw-normal">Not added yet</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <div class="profile-detail-box">
+                            <div class="profile-detail-label">Land Size</div>
+                            <div class="profile-detail-value">
+                                {% if profile.formatted_land_size %}
+                                    {{ profile.formatted_land_size }}
+                                {% else %}
+                                    <span class="text-muted fw-normal">Not added yet</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <div class="profile-detail-box">
+                            <div class="profile-detail-label">Primary Soil Type</div>
+                            <div class="profile-detail-value">
+                                {% if profile.soil_type %}
+                                    {{ profile.soil_type }}
+                                {% else %}
+                                    <span class="text-muted fw-normal">Not added yet</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="profile-detail-box">
+                            <div class="profile-detail-label mb-2">Preferred Crops</div>
+                            {% if profile.preferred_crops_list %}
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for crop in profile.preferred_crops_list %}
+                                        <span class="profile-crop-pill">
+                                            <i class="bi bi-flower3 me-1"></i>{{ crop }}
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="profile-detail-value fw-normal text-muted">
+                                    No preferred crops added yet.
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- Right Column: Completion, Activity Summary, Metadata -->
+        <div class="col-12 col-lg-4 d-flex flex-column gap-4 agri-reveal agri-delay-2">
+
+            <!-- Profile Completion -->
+            <section class="crop-panel">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h6 fw-bold mb-0">
+                        <i class="bi bi-check2-circle text-success me-1"></i> Profile Completion
+                    </h2>
+                    <span class="fw-bold text-success">{{ profile.completion_percent }}%</span>
+                </div>
+                <div class="progress profile-progress mb-2" role="progressbar" aria-label="Profile completion" aria-valuenow="{{ profile.completion_percent }}" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar bg-success" style="width: {{ profile.completion_percent }}%;"></div>
+                </div>
+                <p class="small text-muted mb-3">
+                    {% if profile.completion_percent == 100 %}
+                        Your farmer profile is complete and up to date.
+                    {% else %}
+                        Add your photo, contact details, and farm information to complete your profile.
+                    {% endif %}
+                </p>
+                <a href="{% url 'accounts:edit_profile' %}" class="btn btn-agri w-100">
+                    <i class="bi bi-pencil-square me-1"></i> Edit Profile &amp; Photo
+                </a>
+            </section>
+
+            <!-- AgriAstra Activity Summary -->
+            <section class="crop-panel">
+                <h2 class="h6 fw-bold mb-3">
+                    <i class="bi bi-activity text-success me-1"></i> Your AgriAstra Activity
+                </h2>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <a href="{% url 'crop_recommendation:history' %}" class="profile-stat-card">
+                            <span class="profile-stat-value">{{ stats.crops_count }}</span>
+                            <span class="profile-stat-label">Crop Checks</span>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{% url 'fertilizer_recommendation:history' %}" class="profile-stat-card">
+                            <span class="profile-stat-value">{{ stats.fertilizers_count }}</span>
+                            <span class="profile-stat-label">Fertilizer Plans</span>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{% url 'disease_detection:history' %}" class="profile-stat-card">
+                            <span class="profile-stat-value">{{ stats.scans_count }}</span>
+                            <span class="profile-stat-label">Disease Scans</span>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{% url 'chatbot:home' %}" class="profile-stat-card">
+                            <span class="profile-stat-value">{{ stats.chats_count }}</span>
+                            <span class="profile-stat-label">AgriBot Chats</span>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Account Metadata -->
+            <section class="crop-panel">
+                <h2 class="h6 fw-bold mb-2">
+                    <i class="bi bi-shield-lock text-success me-1"></i> Account Privacy
+                </h2>
+                <p class="small text-muted mb-2">
+                    Only you can view and edit your profile details and farm information.
+                </p>
+                <div class="small text-muted d-flex flex-column gap-1">
+                    <div>
+                        <i class="bi bi-calendar3 me-1"></i>
+                        Member since: <strong>{{ user.date_joined|date:"d M Y" }}</strong>
+                    </div>
+                    <div>
+                        <i class="bi bi-clock-history me-1"></i>
+                        Last updated: <strong>{{ profile.updated_at|date:"d M Y, h:i A" }} IST</strong>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+
+    </div>
+</div>
+{% endblock %}

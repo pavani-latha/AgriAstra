@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Farmer Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Welcome Hero Banner with Farmland Visual -->
+    <section
+        class="dashboard-hero agri-reveal mb-4"
+        style="background-image: url('{% static 'images/hero-farmland.webp' %}');"
+    >
+        <div class="dashboard-hero-content row align-items-center g-3">
+            <div class="col-12 col-lg-8">
+                <div class="dashboard-hero-badge">
+                    <i class="bi bi-sun-fill text-warning"></i>
+                    <span>Farmer Dashboard</span>
+                </div>
+                <h1 class="display-6 fw-bold mb-2">Welcome, {{ user.username }}!</h1>
+                <p class="dashboard-hero-subtitle mb-0">
+                    Manage your farm decisions from one calm, easy-to-use workspace. Select any AgriAstra module below to use your smart farming tools.
+                </p>
+            </div>
+            <div class="col-12 col-lg-4 text-lg-end d-flex flex-wrap justify-content-lg-end gap-2">
+                <a href="{% url 'accounts:profile' %}" class="dashboard-hero-status text-decoration-none">
+                    <i class="bi bi-person-badge text-success"></i>
+                    <span>My Profile</span>
+                </a>
+                <span class="dashboard-hero-status">
+                    <i class="bi bi-shield-check text-success"></i>
+                    <span>Signed in securely</span>
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3 agri-reveal agri-delay-1">
+        <div>
+            <h2 class="h4 fw-bold mb-1">AgriAstra Modules</h2>
+            <p class="text-muted small mb-0">
+                Select a tool below to visit its reserved section.
+            </p>
+        </div>
+        <span class="agri-count-pill">
+            <i class="bi bi-grid-3x3-gap-fill"></i>
+            <span>All modules active</span>
+        </span>
+    </div>
+
+    <!-- Four Interactive Feature Cards -->
+    <div class="row g-4 mb-4">
+
+        <!-- 1. Crop Recommendation -->
+        <div class="col-12 col-md-6 agri-reveal agri-delay-1">
+            <a href="{% url 'crop_recommendation:recommend' %}" class="feature-card">
+                <div class="feature-card-media">
+                    <img
+                        src="{% static 'images/crop-recommendation.webp' %}"
+                        alt="Healthy green crop field with neat rows in morning sunlight"
+                        class="feature-card-img"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <span class="feature-status-badge feature-status-badge--active">
+                        <i class="bi bi-check-circle-fill me-1"></i>Active
+                    </span>
+                </div>
+                <div class="feature-card-body">
+                    <div class="feature-icon-floating" aria-hidden="true">
+                        <i class="bi bi-tree-fill"></i>
+                    </div>
+                    <h3 class="feature-card-title">Crop Recommendation</h3>
+                    <p class="feature-card-text">
+                        Discover suitable crops based on soil nutrients (N, P, K), pH level, temperature, humidity, and rainfall conditions.
+                    </p>
+                    <div class="feature-card-footer">
+                        <span class="feature-card-action">
+                            <span>Open Crop Recommendation</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </span>
+                        <span class="feature-route-hint">ML Ready</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- 2. Fertilizer Recommendation -->
+        <div class="col-12 col-md-6 agri-reveal agri-delay-2">
+            <a href="{% url 'fertilizer_recommendation:recommend' %}" class="feature-card">
+                <div class="feature-card-media">
+                    <img
+                        src="{% static 'images/fertilizer-recommendation.webp' %}"
+                        alt="Farmer hands applying granular fertilizer to young green seedlings in farmland"
+                        class="feature-card-img"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <span class="feature-status-badge feature-status-badge--active">
+                        <i class="bi bi-check-circle-fill me-1"></i>Active
+                    </span>
+                </div>
+                <div class="feature-card-body">
+                    <div class="feature-icon-floating" aria-hidden="true">
+                        <i class="bi bi-droplet-fill"></i>
+                    </div>
+                    <h3 class="feature-card-title">Fertilizer Recommendation</h3>
+                    <p class="feature-card-text">
+                        Get practical fertilizer and nutrient guidance matched to your soil profile and the crop you plan to grow.
+                    </p>
+                    <div class="feature-card-footer">
+                        <span class="feature-card-action">
+                            <span>Open Fertilizer Recommendation</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </span>
+                        <span class="feature-route-hint">ML Ready</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- 3. Plant Disease Detection -->
+        <div class="col-12 col-md-6 agri-reveal agri-delay-3">
+            <a href="{% url 'disease_detection:detect' %}" class="feature-card">
+                <div class="feature-card-media">
+                    <img
+                        src="{% static 'images/disease-detection.webp' %}"
+                        alt="Close-up comparison of a healthy green plant leaf and a leaf with early brown spots"
+                        class="feature-card-img"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <span class="feature-status-badge feature-status-badge--active">
+                        <i class="bi bi-check-circle-fill me-1"></i>Active
+                    </span>
+                </div>
+                <div class="feature-card-body">
+                    <div class="feature-icon-floating" aria-hidden="true">
+                        <i class="bi bi-camera-fill"></i>
+                    </div>
+                    <h3 class="feature-card-title">Plant Disease Detection</h3>
+                    <p class="feature-card-text">
+                        Upload a clear photo of a crop leaf to help detect potential plant diseases and review preventive care steps.
+                    </p>
+                    <div class="feature-card-footer">
+                        <span class="feature-card-action">
+                            <span>Open Disease Detection</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </span>
+                        <span class="feature-route-hint">ResNet50</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- 4. Farmer Chatbot -->
+        <div class="col-12 col-md-6 agri-reveal agri-delay-4">
+            <a href="{% url 'chatbot:home' %}" class="feature-card">
+                <div class="feature-card-media">
+                    <img
+                        src="{% static 'images/farmer-chatbot.webp' %}"
+                        alt="Modern farmer standing in a sunlit green crop field using a smartphone"
+                        class="feature-card-img feature-card-img--portrait"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <span class="feature-status-badge feature-status-badge--active">
+                        <i class="bi bi-check-circle-fill me-1"></i>Active
+                    </span>
+                </div>
+                <div class="feature-card-body">
+                    <div class="feature-icon-floating" aria-hidden="true">
+                        <i class="bi bi-chat-dots-fill"></i>
+                    </div>
+                    <h3 class="feature-card-title">Farmer Chatbot</h3>
+                    <p class="feature-card-text">
+                        Ask everyday farming questions about crops, soil care, irrigation, and best practices in a simple chat interface.
+                    </p>
+                    <div class="feature-card-footer">
+                        <span class="feature-card-action">
+                            <span>Open Farmer Chatbot</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </span>
+                        <span class="feature-route-hint">Gemini AI</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+    </div>
+
+    <!-- Community & Weather Visual Feature Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-md-6 agri-reveal agri-delay-4">
+            <a href="{% url 'community:feed' %}" class="feature-card">
+                <div class="feature-card-media">
+                    <img
+                        src="{% static 'images/community-farmers.webp' %}"
+                        alt="Farmers standing beside lush green crops sharing advice in morning sunlight"
+                        class="feature-card-img feature-card-img--portrait"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <span class="feature-status-badge feature-status-badge--active">
+                        <i class="bi bi-check-circle-fill me-1"></i>Active
+                    </span>
+                </div>
+                <div class="feature-card-body">
+                    <div class="feature-icon-floating" aria-hidden="true">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                    <h3 class="feature-card-title">Farmer Community</h3>
+                    <p class="feature-card-text">
+                        Share field updates, upload crop photos, ask questions, like helpful posts, and connect with registered farmers across AgriAstra.
+                    </p>
+                    <div class="feature-card-footer">
+                        <span class="feature-card-action">
+                            <span>Open Community</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </span>
+                        <span class="feature-route-hint">Feed &amp; Posts</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 agri-reveal agri-delay-5">
+            <a href="{% url 'weather:home' %}" class="feature-card">
+                <div class="feature-card-media">
+                    <img
+                        src="{% static 'images/weather-farmland.webp' %}"
+                        alt="Green agricultural farmland under a bright partly cloudy sky"
+                        class="feature-card-img"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <span class="feature-status-badge feature-status-badge--active">
+                        <i class="bi bi-check-circle-fill me-1"></i>Active
+                    </span>
+                </div>
+                <div class="feature-card-body">
+                    <div class="feature-icon-floating" aria-hidden="true">
+                        <i class="bi bi-cloud-sun-fill"></i>
+                    </div>
+                    <h3 class="feature-card-title">Weather Information</h3>
+                    <p class="feature-card-text">
+                        View live local weather, a 7-day forecast, and practical weather-based suggestions for your farm location or any town.
+                    </p>
+                    <div class="feature-card-footer">
+                        <span class="feature-card-action">
+                            <span>Open Weather</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </span>
+                        <span class="feature-route-hint">Open-Meteo</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Honest Status Notice -->
+    <section class="agri-info-panel agri-reveal agri-delay-5">
+        <div class="d-flex align-items-start gap-3">
+            <div class="text-success fs-4 lh-1" aria-hidden="true">
+                <i class="bi bi-info-circle-fill"></i>
+            </div>
+            <div>
+                <h3 class="h6 fw-bold mb-1">Module Availability</h3>
+                <p class="text-muted small mb-0">
+                    All AgriAstra modules &mdash; <strong>Crop Recommendation</strong>, <strong>Fertilizer Recommendation</strong>, <strong>Plant Disease Detection</strong>, <strong>Farmer Chatbot (AgriBot)</strong>, <strong>Farmer Profile</strong>, <strong>Farmer Community</strong>, and <strong>Weather Information</strong> &mdash; are live and connected to your farmer account.
+                </p>
+            </div>
+        </div>
+    </section>
+
+</div>
+{% endblock %}

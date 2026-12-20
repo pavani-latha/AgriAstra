@@ -1,0 +1,183 @@
+{% load static %}
+<script>
+(function () {
+    const deleteModal = document.getElementById("confirmDeleteModal");
+    if (deleteModal) {
+        deleteModal.addEventListener("show.bs.modal", function (event) {
+            const trigger = event.relatedTarget;
+            if (!trigger) return;
+            const form = document.getElementById("confirmDeleteForm");
+            const nextInput = document.getElementById("confirmDeleteNext");
+            const titleEl = document.getElementById("confirmDeleteModalLabel");
+            const bodyEl = document.getElementById("confirmDeleteModalBody");
+            if (form) form.setAttribute("action", trigger.getAttribute("data-delete-url") || "");
+            if (nextInput) nextInput.value = trigger.getAttribute("data-delete-next") || "";
+            if (titleEl) titleEl.textContent = trigger.getAttribute("data-delete-title") || "Confirm Delete";
+            if (bodyEl) bodyEl.textContent = trigger.getAttribute("data-delete-body") || "Are you sure you want to delete this item?";
+        });
+    }
+
+    function escapeHtml(text) {
+        return String(text || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    // AJAX Like Toggle
+    document.querySelectorAll(".js-like-form").forEach(function (form) {
+        form.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const btn = form.querySelector(".js-like-btn");
+            const icon = form.querySelector(".js-like-icon");
+            const label = form.querySelector(".js-like-label");
+            const countEl = form.querySelector(".js-like-count");
+            const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+            if (!btn || btn.disabled) return;
+
+            btn.disabled = true;
+            try {
+                const resp = await fetch(form.getAttribute("action"), {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRFToken": csrfInput ? csrfInput.value : "",
+                    },
+                });
+                if (resp.redirected || resp.status === 401) {
+                    window.location.href = resp.url || "/accounts/login/";
+                    return;
+                }
+                if (!resp.ok) {
+                    form.submit();
+                    return;
+                }
+                const data = await resp.json();
+                btn.classList.toggle("is-liked", Boolean(data.liked));
+                btn.setAttribute("aria-pressed", data.liked ? "true" : "false");
+                if (icon) {
+                    icon.classList.toggle("bi-heart-fill", Boolean(data.liked));
+                    icon.classList.toggle("bi-heart", !data.liked);
+                }
+                if (label) label.textContent = data.liked ? "Liked" : "Like";
+                if (countEl) countEl.textContent = String(data.likes_count);
+            } catch (_) {
+                // Keep page functional on transient errors
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    });
+
+    // AJAX Inline Comment Submit
+    document.querySelectorAll(".js-comment-form").forEach(function (form) {
+        form.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const postId = form.getAttribute("data-post-id");
+            const input = form.querySelector('input[name="content"]');
+            const submitBtn = form.querySelector(".js-comment-submit");
+            const errorEl = form.querySelector(".js-comment-error");
+            const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+            if (!input || !submitBtn) return;
+
+            const content = (input.value || "").trim();
+            if (errorEl) {
+                errorEl.textContent = "";
+                errorEl.classList.add("d-none");
+            }
+            if (!content) {
+                if (errorEl) {
+                    errorEl.textContent = "Please write a comment before posting.";
+                    errorEl.classList.remove("d-none");
+                }
+                input.focus();
+                return;
+            }
+
+            const origText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+
+            try {
+                const body = new URLSearchParams();
+                body.append("content", content);
+                const resp = await fetch(form.getAttribute("action"), {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRFToken": csrfInput ? csrfInput.value : "",
+                        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                    },
+                    body: body.toString(),
+                });
+                if (resp.redirected || resp.status === 401) {
+                    window.location.href = resp.url || "/accounts/login/";
+                    return;
+                }
+                const data = await resp.json();
+                if (!resp.ok) {
+                    if (errorEl) {
+                        errorEl.textContent = data.error || "Could not post your comment. Please try again.";
+                        errorEl.classList.remove("d-none");
+                    }
+                    return;
+                }
+
+                const listEl = document.querySelector('.js-comments-list[data-post-id="' + postId + '"]');
+                if (listEl) {
+                    const emptyEl = listEl.querySelector(".js-no-comments");
+                    if (emptyEl) emptyEl.remove();
+
+                    const avatarHtml = data.author_avatar_url
+                        ? '<img src="' + escapeHtml(data.author_avatar_url) + '" alt="" class="community-avatar-sm">'
+                        : '<span class="community-avatar-sm community-avatar--fallback">' + escapeHtml(data.author_initials) + "</span>";
+
+                    const item = document.createElement("div");
+                    item.className = "community-comment-item";
+                    item.id = "comment-" + data.id;
+                    item.innerHTML =
+                        '<a href="' + escapeHtml(data.author_profile_url) + '" class="text-decoration-none flex-shrink-0">' + avatarHtml + "</a>" +
+                        '<div class="community-comment-bubble flex-grow-1 min-w-0">' +
+                            '<div class="d-flex justify-content-between align-items-start gap-2">' +
+                                '<div class="small min-w-0">' +
+                                    '<a href="' + escapeHtml(data.author_profile_url) + '" class="fw-semibold text-dark text-decoration-none">' + escapeHtml(data.author_display_name) + "</a>" +
+                                    '<span class="text-muted ms-1" style="font-size: 0.74rem;">' + escapeHtml(data.timestamp) + "</span>" +
+                                "</div>" +
+                                '<div class="d-flex align-items-center gap-2 flex-shrink-0">' +
+                                    '<a href="' + escapeHtml(data.edit_url) + '" class="text-success small text-decoration-none" title="Edit comment" aria-label="Edit comment"><i class="bi bi-pencil"></i></a>' +
+                                    '<button type="button" class="btn btn-link p-0 text-danger small text-decoration-none" title="Delete comment" aria-label="Delete comment" ' +
+                                        'data-bs-toggle="modal" data-bs-target="#confirmDeleteModal" ' +
+                                        'data-delete-url="' + escapeHtml(data.delete_url) + '" ' +
+                                        'data-delete-next="' + escapeHtml(window.location.pathname + window.location.search) + '" ' +
+                                        'data-delete-title="Delete this comment?" ' +
+                                        'data-delete-body="This will permanently remove your comment from the discussion.">' +
+                                        '<i class="bi bi-trash3"></i>' +
+                                    "</button>" +
+                                "</div>" +
+                            "</div>" +
+                            '<div class="small mt-1 community-comment-text">' + escapeHtml(data.content).replace(/\r?\n/g, "<br>") + "</div>" +
+                        "</div>";
+                    listEl.appendChild(item);
+                }
+
+                document.querySelectorAll('.js-comment-count[data-post-id="' + postId + '"]').forEach(function (el) {
+                    el.textContent = String(data.comments_count);
+                });
+                input.value = "";
+            } catch (_) {
+                if (errorEl) {
+                    errorEl.textContent = "Network error. Please try again.";
+                    errorEl.classList.remove("d-none");
+                }
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = origText;
+            }
+        });
+    });
+})();
+</script>

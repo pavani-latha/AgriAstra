@@ -1,0 +1,60 @@
+{% load community_tags %}
+<div class="community-comment-item" id="comment-{{ comment.id }}">
+    <a
+        href="{% url 'community:farmer_profile' username=comment.author.username %}"
+        class="text-decoration-none flex-shrink-0"
+    >
+        {% with c_avatar=comment.author|farmer_avatar_url %}
+            {% if c_avatar %}
+                <img src="{{ c_avatar }}" alt="{{ comment.author|farmer_display_name }}" class="community-avatar-sm" loading="lazy">
+            {% else %}
+                <span class="community-avatar-sm community-avatar--fallback">
+                    {{ comment.author|farmer_initials }}
+                </span>
+            {% endif %}
+        {% endwith %}
+    </a>
+    <div class="community-comment-bubble flex-grow-1 min-w-0">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="small min-w-0">
+                <a
+                    href="{% url 'community:farmer_profile' username=comment.author.username %}"
+                    class="fw-semibold text-dark text-decoration-none"
+                >
+                    {{ comment.author|farmer_display_name }}
+                </a>
+                <span class="text-muted ms-1" style="font-size: 0.74rem;">
+                    {{ comment.created_at|date:"d M Y, h:i A" }} IST
+                    {% if comment.is_edited %}&bull; Edited{% endif %}
+                </span>
+            </div>
+            {% if comment.author_id == user.id %}
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <a
+                        href="{% url 'community:edit_comment' pk=comment.pk %}"
+                        class="text-success small text-decoration-none"
+                        title="Edit comment"
+                        aria-label="Edit comment"
+                    >
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <button
+                        type="button"
+                        class="btn btn-link p-0 text-danger small text-decoration-none"
+                        title="Delete comment"
+                        aria-label="Delete comment"
+                        data-bs-toggle="modal"
+                        data-bs-target="#confirmDeleteModal"
+                        data-delete-url="{% url 'community:delete_comment' pk=comment.pk %}"
+                        data-delete-next="{{ request.get_full_path }}"
+                        data-delete-title="Delete this comment?"
+                        data-delete-body="This will permanently remove your comment from the discussion."
+                    >
+                        <i class="bi bi-trash3"></i>
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+        <div class="small mt-1 community-comment-text">{{ comment.content|linebreaksbr }}</div>
+    </div>
+</div>

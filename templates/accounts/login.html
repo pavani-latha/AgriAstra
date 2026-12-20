@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Farmer Login{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-10 col-xl-9">
+                <div class="row g-0 auth-card">
+
+                    <!-- Left Info Panel (Desktop) -->
+                    <div class="col-md-5 d-none d-md-flex flex-column justify-content-between auth-side-panel">
+                        <div>
+                            <div class="mb-4">
+                                <span class="badge bg-light text-success rounded-pill px-3 py-2 fw-semibold">
+                                    <i class="bi bi-flower1 me-1"></i> AgriAstra Portal
+                                </span>
+                            </div>
+                            <h2 class="fw-bold mb-3">Smart decisions for every harvest.</h2>
+                            <p class="text-white-50 mb-4">
+                                Sign in to access your farmer dashboard and upcoming crop, soil, and plant health tools.
+                            </p>
+
+                            <div class="auth-feature-item">
+                                <span class="auth-feature-icon"><i class="bi bi-tree"></i></span>
+                                <span>Crop recommendation planning based on soil &amp; weather</span>
+                            </div>
+                            <div class="auth-feature-item">
+                                <span class="auth-feature-icon"><i class="bi bi-droplet-half"></i></span>
+                                <span>Targeted fertilizer guidance for balanced soil health</span>
+                            </div>
+                            <div class="auth-feature-item">
+                                <span class="auth-feature-icon"><i class="bi bi-camera"></i></span>
+                                <span>Leaf disease detection &amp; practical farmer chat support</span>
+                            </div>
+                        </div>
+
+                        <div class="small text-white-50 mt-4">
+                            <i class="bi bi-shield-check me-1"></i> Protected farmer account access
+                        </div>
+                    </div>
+
+                    <!-- Right Login Form Panel -->
+                    <div class="col-12 col-md-7 auth-form-panel d-flex flex-column justify-content-center">
+                        <div class="mb-4">
+                            <h1 class="h3 fw-bold mb-1">Welcome back</h1>
+                            <p class="text-muted mb-0">Log in to your AgriAstra farmer account.</p>
+                        </div>
+
+                        <form method="POST" class="auth-form" novalidate>
+                            {% csrf_token %}
+
+                            {% if form.non_field_errors %}
+                                <div class="alert alert-danger py-2 px-3 small" role="alert">
+                                    {% for error in form.non_field_errors %}
+                                        <div><i class="bi bi-exclamation-circle me-1"></i>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            {% for field in form %}
+                                <div class="mb-3">
+                                    {{ field.label_tag }}
+                                    {{ field }}
+                                    {% if field.errors %}
+                                        <div class="errorlist">
+                                            {% for error in field.errors %}
+                                                <div>{{ error }}</div>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+
+                            <button type="submit" class="btn btn-agri w-100 mt-2">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                            </button>
+                        </form>
+
+                        <hr class="my-4 text-muted opacity-25">
+
+                        <p class="text-center text-muted small mb-0">
+                            Don't have an account?
+                            <a href="{% url 'accounts:register' %}" class="auth-link">Register here</a>
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

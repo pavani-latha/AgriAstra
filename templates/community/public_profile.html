@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% load community_tags %}
+
+{% block title %}{{ public_profile.display_name }} — Farmer Profile{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="{% url 'community:feed' %}" class="text-decoration-none text-success">Farmer Community</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">{{ public_profile.display_name }}</li>
+        </ol>
+    </nav>
+
+    <!-- Safe Read-Only Public Farmer Header -->
+    <section class="module-hero agri-reveal mb-4">
+        <div class="row align-items-center g-4 position-relative" style="z-index: 1;">
+            <div class="col-12 col-md-auto text-center text-md-start">
+                {% if public_profile.profile_picture_url %}
+                    <img
+                        src="{{ public_profile.profile_picture_url }}"
+                        alt="{{ public_profile.display_name }}"
+                        class="profile-avatar-lg mx-auto mx-md-0"
+                    >
+                {% else %}
+                    <div class="profile-avatar-lg profile-avatar-fallback mx-auto mx-md-0">
+                        {{ public_profile.initials }}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="col-12 col-md text-center text-md-start">
+                <div class="dashboard-hero-badge mb-2">
+                    <i class="bi bi-eye-fill"></i>
+                    <span>Public Farmer Profile</span>
+                </div>
+                <h1 class="h2 fw-bold mb-1">{{ public_profile.display_name }}</h1>
+                <p class="mb-2 module-hero-subtitle">
+                    @{{ public_profile.username }}
+                    {% if public_profile.location %}
+                        &bull; <i class="bi bi-geo-alt-fill ms-1"></i> {{ public_profile.location }}
+                    {% endif %}
+                </p>
+                <div class="d-flex flex-wrap justify-content-center justify-content-md-start gap-2">
+                    {% if public_profile.farm_name %}
+                        <span class="profile-hero-chip">
+                            <i class="bi bi-house-heart me-1"></i>{{ public_profile.farm_name }}
+                        </span>
+                    {% endif %}
+                    {% if public_profile.soil_type %}
+                        <span class="profile-hero-chip">
+                            <i class="bi bi-layers me-1"></i>{{ public_profile.soil_type }} Soil
+                        </span>
+                    {% endif %}
+                    {% if public_profile.formatted_land_size %}
+                        <span class="profile-hero-chip">
+                            <i class="bi bi-rulers me-1"></i>{{ public_profile.formatted_land_size }}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-12 col-md-auto text-center text-md-end">
+                {% if public_profile.is_own_profile %}
+                    <a href="{% url 'accounts:edit_profile' %}" class="btn btn-light fw-semibold rounded-pill px-4 shadow-sm">
+                        <i class="bi bi-pencil-square me-1 text-success"></i> Edit My Profile
+                    </a>
+                {% else %}
+                    <a href="{% url 'community:feed' %}" class="btn btn-light fw-semibold rounded-pill px-4 shadow-sm">
+                        <i class="bi bi-arrow-left me-1 text-success"></i> Back to Feed
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <div class="row g-4">
+
+        <!-- Left: Safe Public Details -->
+        <div class="col-12 col-lg-4 d-flex flex-column gap-4 agri-reveal agri-delay-1">
+            <section class="crop-panel">
+                <h2 class="h6 fw-bold mb-3">
+                    <i class="bi bi-info-circle-fill text-success me-1"></i> About {{ public_profile.display_name }}
+                </h2>
+                {% if public_profile.bio %}
+                    <p class="small text-muted mb-3">{{ public_profile.bio|linebreaksbr }}</p>
+                {% else %}
+                    <p class="small text-muted mb-3">No bio shared yet.</p>
+                {% endif %}
+
+                {% if public_profile.preferred_crops_list %}
+                    <div class="mb-3">
+                        <div class="profile-detail-label mb-2">Preferred Crops</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for crop in public_profile.preferred_crops_list %}
+                                <span class="profile-crop-pill">
+                                    <i class="bi bi-flower3 me-1"></i>{{ crop }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="small text-muted pt-2 border-top">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    Member since <strong>{{ public_profile.member_since|date:"F Y" }}</strong>
+                </div>
+            </section>
+
+            <section class="crop-panel">
+                <h2 class="h6 fw-bold mb-3">
+                    <i class="bi bi-activity text-success me-1"></i> Community Activity
+                </h2>
+                <div class="row g-2">
+                    <div class="col-4">
+                        <div class="profile-stat-card">
+                            <span class="profile-stat-value">{{ public_stats.posts_count }}</span>
+                            <span class="profile-stat-label">Posts</span>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="profile-stat-card">
+                            <span class="profile-stat-value">{{ public_stats.comments_count }}</span>
+                            <span class="profile-stat-label">Comments</span>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="profile-stat-card">
+                            <span class="profile-stat-value">{{ public_stats.likes_received }}</span>
+                            <span class="profile-stat-label">Likes</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="small text-muted mb-0 mt-3">
+                    <i class="bi bi-shield-lock me-1 text-success"></i>
+                    Private contact details such as email and phone number are hidden from public view.
+                </p>
+            </section>
+        </div>
+
+        <!-- Right: Farmer's Community Posts -->
+        <div class="col-12 col-lg-8 d-flex flex-column gap-4 agri-reveal agri-delay-2">
+            <h2 class="h5 fw-bold mb-0">Posts by {{ public_profile.display_name }}</h2>
+
+            {% for post in page_obj %}
+                {% include "community/_post_card.html" with post=post is_detail=False %}
+            {% empty %}
+                <section class="crop-panel text-center py-5">
+                    <div class="crop-empty-icon mx-auto mb-3" aria-hidden="true">
+                        <i class="bi bi-journal"></i>
+                    </div>
+                    <h3 class="h6 fw-bold mb-1">No posts shared yet</h3>
+                    <p class="text-muted small mb-0">This farmer hasn't published any community posts yet.</p>
+                </section>
+            {% endfor %}
+
+            {% if page_obj.paginator.num_pages > 1 %}
+                <nav aria-label="Farmer posts pagination">
+                    <ul class="pagination justify-content-center mb-0 gap-1">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link rounded-3 text-success" href="?page={{ page_obj.previous_page_number }}">
+                                    <i class="bi bi-chevron-left"></i> Previous
+                                </a>
+                            </li>
+                        {% endif %}
+                        <li class="page-item disabled">
+                            <span class="page-link rounded-3 text-dark fw-semibold bg-white">
+                                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                            </span>
+                        </li>
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link rounded-3 text-success" href="?page={{ page_obj.next_page_number }}">
+                                    Next <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+{% include "community/_delete_modal.html" %}
+{% endblock %}
+
+{% block extra_js %}
+{% include "community/_community_js.html" %}
+{% endblock %}

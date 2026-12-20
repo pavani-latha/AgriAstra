@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load community_tags %}
+
+{% block title %}Community Post{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+
+            <!-- Breadcrumb -->
+            <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+                <ol class="breadcrumb small mb-0">
+                    <li class="breadcrumb-item">
+                        <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="{% url 'community:feed' %}" class="text-decoration-none text-success">Farmer Community</a>
+                    </li>
+                    <li class="breadcrumb-item active" aria-current="page">Post #{{ post.id }}</li>
+                </ol>
+            </nav>
+
+            <div class="mb-3 agri-reveal">
+                <a href="{% url 'community:feed' %}" class="btn btn-outline-agri btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Community Feed
+                </a>
+            </div>
+
+            <div class="agri-reveal agri-delay-1">
+                {% include "community/_post_card.html" with post=post is_detail=True %}
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% include "community/_delete_modal.html" %}
+{% endblock %}
+
+{% block extra_js %}
+{% include "community/_community_js.html" %}
+{% endblock %}

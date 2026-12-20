@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Disease Scan History{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="{% url 'disease_detection:detect' %}" class="text-decoration-none text-success">Plant Disease Detection</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">History</li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 agri-reveal">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Plant Disease Scan History</h1>
+            <p class="text-muted small mb-0">
+                Your private record of uploaded leaf scans and detections for {{ user.username }}.
+            </p>
+        </div>
+        <a href="{% url 'disease_detection:detect' %}" class="btn btn-agri">
+            <i class="bi bi-camera me-1"></i> New Leaf Scan
+        </a>
+    </div>
+
+    {% if records %}
+        <div class="crop-panel p-0 overflow-hidden agri-reveal agri-delay-1">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 crop-history-table">
+                    <thead>
+                        <tr>
+                            <th>Leaf</th>
+                            <th>Date (IST)</th>
+                            <th>Crop</th>
+                            <th>Result</th>
+                            <th>Confidence</th>
+                            <th>Model</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                            <tr>
+                                <td>
+                                    <img
+                                        src="{{ record.image.url }}"
+                                        alt="{{ record.predicted_crop }} leaf"
+                                        class="disease-history-thumb"
+                                        loading="lazy"
+                                    >
+                                </td>
+                                <td class="text-nowrap small text-muted">
+                                    {{ record.created_at|date:"d M Y, h:i A" }} IST
+                                </td>
+                                <td class="fw-semibold">{{ record.predicted_crop }}</td>
+                                <td>
+                                    {% if record.is_healthy %}
+                                        <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1 fw-semibold">
+                                            Healthy Leaf
+                                        </span>
+                                    {% else %}
+                                        <span class="fw-semibold text-dark">{{ record.predicted_disease }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="{% if record.is_low_confidence %}text-warning fw-semibold{% else %}text-success fw-semibold{% endif %}">
+                                        {{ record.confidence_score|floatformat:"1" }}%
+                                    </span>
+                                    {% if record.is_low_confidence %}
+                                        <div class="small text-muted">Uncertain</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.model_used %}
+                                        <span class="badge bg-light text-dark border fw-normal">{{ record.model_used }}</span>
+                                    {% else %}
+                                        <span class="text-muted small">&mdash;</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a
+                                        href="{% url 'disease_detection:result' pk=record.pk %}"
+                                        class="btn btn-outline-agri btn-sm"
+                                    >
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="crop-panel text-center py-5 agri-reveal agri-delay-1">
+            <div class="crop-empty-icon mx-auto mb-3" aria-hidden="true">
+                <i class="bi bi-camera"></i>
+            </div>
+            <h2 class="h5 fw-bold mb-2">No leaf scans yet</h2>
+            <p class="text-muted small mb-4 mx-auto" style="max-width: 420px;">
+                Upload a clear plant leaf photograph and every detection result will be saved privately here with dates and confidence scores.
+            </p>
+            <a href="{% url 'disease_detection:detect' %}" class="btn btn-agri">
+                <i class="bi bi-stars me-1"></i> Scan Your First Leaf
+            </a>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

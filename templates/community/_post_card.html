@@ -1,0 +1,205 @@
+{% load community_tags %}
+<article class="community-post-card" id="post-{{ post.id }}" data-post-id="{{ post.id }}">
+
+    <!-- Post Header -->
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+            <a
+                href="{% url 'community:farmer_profile' username=post.author.username %}"
+                class="text-decoration-none flex-shrink-0"
+                title="View {{ post.author|farmer_display_name }}'s profile"
+            >
+                {% with avatar=post.author|farmer_avatar_url %}
+                    {% if avatar %}
+                        <img
+                            src="{{ avatar }}"
+                            alt="{{ post.author|farmer_display_name }}"
+                            class="community-avatar"
+                            loading="lazy"
+                        >
+                    {% else %}
+                        <span class="community-avatar community-avatar--fallback">
+                            {{ post.author|farmer_initials }}
+                        </span>
+                    {% endif %}
+                {% endwith %}
+            </a>
+            <div class="min-w-0">
+                <div class="d-flex align-items-center flex-wrap gap-1">
+                    <a
+                        href="{% url 'community:farmer_profile' username=post.author.username %}"
+                        class="community-author-name text-truncate"
+                    >
+                        {{ post.author|farmer_display_name }}
+                    </a>
+                    {% with loc=post.author|farmer_location %}
+                        {% if loc %}
+                            <span class="text-muted small d-none d-sm-inline">&bull; <i class="bi bi-geo-alt"></i> {{ loc }}</span>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+                <div class="text-muted small">
+                    <a href="{% url 'community:post_detail' pk=post.pk %}" class="text-muted text-decoration-none">
+                        {{ post.created_at|date:"d M Y, h:i A" }} IST
+                    </a>
+                    {% if post.is_edited %}
+                        <span class="ms-1 badge bg-light text-muted border fw-normal">Edited</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if post.author_id == user.id %}
+            <div class="dropdown flex-shrink-0">
+                <button
+                    class="btn btn-sm btn-light rounded-circle community-icon-btn"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    aria-label="Post options"
+                >
+                    <i class="bi bi-three-dots-vertical"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm rounded-3 border">
+                    <li>
+                        <a class="dropdown-item small" href="{% url 'community:edit_post' pk=post.pk %}">
+                            <i class="bi bi-pencil-square me-2 text-success"></i>Edit Post
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider my-1"></li>
+                    <li>
+                        <button
+                            type="button"
+                            class="dropdown-item small text-danger"
+                            data-bs-toggle="modal"
+                            data-bs-target="#confirmDeleteModal"
+                            data-delete-url="{% url 'community:delete_post' pk=post.pk %}"
+                            data-delete-title="Delete this post?"
+                            data-delete-body="This will permanently delete your post and all of its likes and comments."
+                        >
+                            <i class="bi bi-trash3 me-2"></i>Delete Post
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Post Content -->
+    <div class="community-post-content mb-3">{{ post.content|linebreaksbr }}</div>
+
+    {% if post.image %}
+        <div class="community-post-media mb-3">
+            <a href="{% url 'community:post_detail' pk=post.pk %}">
+                <img
+                    src="{{ post.image.url }}"
+                    alt="Image shared by {{ post.author|farmer_display_name }}"
+                    class="community-post-img"
+                    loading="lazy"
+                    decoding="async"
+                >
+            </a>
+        </div>
+    {% endif %}
+
+    <!-- Actions Bar (Like / Comments / View) -->
+    <div class="community-post-actions d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <form method="POST" action="{% url 'community:toggle_like' pk=post.pk %}" class="m-0 js-like-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button
+                    type="submit"
+                    class="btn btn-sm community-action-btn {% if post.is_liked %}is-liked{% endif %} js-like-btn"
+                    aria-pressed="{% if post.is_liked %}true{% else %}false{% endif %}"
+                >
+                    <i class="bi {% if post.is_liked %}bi-heart-fill{% else %}bi-heart{% endif %} me-1 js-like-icon"></i>
+                    <span class="js-like-label">{% if post.is_liked %}Liked{% else %}Like{% endif %}</span>
+                    <span class="community-count-chip ms-1 js-like-count">{{ post.likes_count }}</span>
+                </button>
+            </form>
+
+            <a
+                href="{% url 'community:post_detail' pk=post.pk %}#comments"
+                class="btn btn-sm community-action-btn"
+            >
+                <i class="bi bi-chat-left-text me-1"></i>
+                <span>Comments</span>
+                <span class="community-count-chip ms-1 js-comment-count" data-post-id="{{ post.id }}">{{ post.comments_count }}</span>
+            </a>
+        </div>
+
+        {% if not is_detail %}
+            <a href="{% url 'community:post_detail' pk=post.pk %}" class="small text-success fw-semibold text-decoration-none">
+                View Post <i class="bi bi-arrow-right"></i>
+            </a>
+        {% endif %}
+    </div>
+
+    <!-- Comments Section -->
+    <div class="community-comments-wrap mt-3 pt-3" {% if is_detail %}id="comments"{% endif %}>
+        <div class="d-flex flex-column gap-2 js-comments-list" data-post-id="{{ post.id }}">
+            {% with all_comments=post.comments.all %}
+                {% if is_detail %}
+                    {% for comment in all_comments %}
+                        {% include "community/_comment_item.html" with comment=comment %}
+                    {% empty %}
+                        <p class="small text-muted mb-1 js-no-comments">No comments yet. Be the first farmer to reply!</p>
+                    {% endfor %}
+                {% else %}
+                    {% if post.comments_count > 2 %}
+                        <a href="{% url 'community:post_detail' pk=post.pk %}#comments" class="small text-success fw-semibold text-decoration-none mb-1">
+                            View all {{ post.comments_count }} comments
+                        </a>
+                    {% endif %}
+                    {% for comment in all_comments %}
+                        {% if forloop.revcounter <= 2 %}
+                            {% include "community/_comment_item.html" with comment=comment %}
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <!-- Inline Add Comment Form -->
+        <form
+            method="POST"
+            action="{% url 'community:add_comment' pk=post.pk %}"
+            class="mt-3 js-comment-form"
+            data-post-id="{{ post.id }}"
+            novalidate
+        >
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}#post-{{ post.id }}">
+            <div class="d-flex align-items-start gap-2">
+                {% with my_avatar=user|farmer_avatar_url %}
+                    {% if my_avatar %}
+                        <img src="{{ my_avatar }}" alt="" class="community-avatar-sm flex-shrink-0 mt-1">
+                    {% else %}
+                        <span class="community-avatar-sm community-avatar--fallback flex-shrink-0 mt-1">
+                            {{ user|farmer_initials }}
+                        </span>
+                    {% endif %}
+                {% endwith %}
+                <div class="flex-grow-1">
+                    <div class="input-group">
+                        <input
+                            type="text"
+                            name="content"
+                            class="form-control form-control-sm community-comment-field"
+                            maxlength="{{ max_comment_length }}"
+                            placeholder="Write a helpful comment..."
+                            aria-label="Write a comment"
+                            required
+                        >
+                        <button type="submit" class="btn btn-agri btn-sm px-3 js-comment-submit">
+                            Post
+                        </button>
+                    </div>
+                    <div class="text-danger small mt-1 d-none js-comment-error" role="alert"></div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+</article>

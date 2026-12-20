@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+
+# Database dumps, logs, temp files & unused PyTorch weights
+*.sql
+*.log
+*.tmp
+*.bak
+ml/models/disease_resnet50.pt
+
+# Editors and OS
+.idea/
+.vscode/
+.vs/
+Thumbs.db
+Desktop.ini

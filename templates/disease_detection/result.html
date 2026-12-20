@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ record.display_title }} — Disease Scan Result{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="{% url 'disease_detection:detect' %}" class="text-decoration-none text-success">Plant Disease Detection</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Scan Result</li>
+        </ol>
+    </nav>
+
+    <!-- Main Detection Card -->
+    <section class="crop-result-card agri-reveal mb-4">
+        <div class="row g-0 align-items-stretch">
+            <div class="col-12 col-lg-5">
+                <div class="crop-result-media h-100 d-flex align-items-center justify-content-center bg-light">
+                    <img
+                        src="{{ record.image.url }}"
+                        alt="Uploaded {{ record.predicted_crop }} leaf image"
+                        class="crop-result-img"
+                        decoding="async"
+                    >
+                </div>
+            </div>
+            <div class="col-12 col-lg-7 d-flex flex-column justify-content-center p-4 p-lg-5">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    {% if record.is_healthy %}
+                        <span class="crop-result-pill">
+                            <i class="bi bi-check-circle-fill me-1"></i> Healthy Leaf Detected
+                        </span>
+                    {% else %}
+                        <span class="disease-status-pill">
+                            <i class="bi bi-exclamation-circle-fill me-1"></i> Possible Disease Detected
+                        </span>
+                    {% endif %}
+                    <span class="crop-model-pill">
+                        <i class="bi bi-tree me-1"></i> {{ record.predicted_crop }}
+                    </span>
+                    {% if record.model_used %}
+                        <span class="crop-model-pill">
+                            <i class="bi bi-cpu me-1"></i> {{ record.model_used }}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <h1 class="h2 fw-bold text-success mb-1">{{ record.predicted_disease }}</h1>
+                <div class="text-muted fw-medium mb-3">Affected plant: {{ record.predicted_crop }}</div>
+                <p class="text-muted mb-3">{{ disease_info.description }}</p>
+
+                <!-- Confidence Bar -->
+                <div class="crop-prob-box mb-3">
+                    <div class="d-flex justify-content-between align-items-center small fw-semibold mb-1">
+                        <span>Model Confidence Score</span>
+                        <span class="{% if is_low_confidence %}text-warning{% else %}text-success{% endif %}">
+                            {{ record.confidence_score|floatformat:"1" }}%
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 8px;" role="progressbar" aria-label="Model confidence score" aria-valuenow="{{ record.confidence_score }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar {% if is_low_confidence %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ record.confidence_score }}%;"></div>
+                    </div>
+                    <div class="form-text mt-1">
+                        Softmax score from the ResNet50 model. A higher score indicates stronger model agreement, not guaranteed diagnostic accuracy.
+                    </div>
+                </div>
+
+                {% if is_low_confidence %}
+                    <div class="crop-notice-amber mb-3" role="status">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi bi-exclamation-triangle mt-1 flex-shrink-0" aria-hidden="true"></i>
+                            <div class="small">
+                                <strong>Uncertain prediction (below {{ low_confidence_threshold }}% confidence):</strong>
+                                Low confidence reflects model uncertainty—it can occur with blurry photos, cluttered backgrounds, multiple leaves, non-leaf images, or diseases outside the 38 supported PlantVillage classes (though it is not a guaranteed out-of-distribution detector). Please retake a clear close-up photo of a single leaf or consult a local agricultural specialist.
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="small text-muted mb-4">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    Scanned on {{ record.created_at|date:"d M Y, h:i A" }} IST
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'disease_detection:detect' %}" class="btn btn-agri">
+                        <i class="bi bi-camera me-1"></i> Scan Another Leaf
+                    </a>
+                    <a href="{% url 'disease_detection:history' %}" class="btn btn-outline-agri">
+                        <i class="bi bi-clock-history me-1"></i> View Scan History
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Top 3 Predictions Breakdown -->
+    {% if top_predictions %}
+        <section class="crop-panel agri-reveal agri-delay-1 mb-4">
+            <h2 class="h5 fw-bold mb-1">
+                <i class="bi bi-bar-chart-line text-success me-1"></i> Top Model Predictions
+            </h2>
+            <p class="text-muted small mb-3">
+                Highest-scoring classes returned by the ResNet50 model for this photograph.
+            </p>
+            <div class="row g-3">
+                {% for pred in top_predictions %}
+                    <div class="col-12 col-md-4">
+                        <div class="crop-alt-item h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                                <span class="crop-alt-rank-pill">Rank #{{ forloop.counter }}</span>
+                                <span class="badge {% if forloop.first and not is_low_confidence %}bg-success-subtle text-success{% else %}bg-light text-dark border{% endif %} rounded-pill px-3">
+                                    {{ pred.confidence_percent|floatformat:"1" }}%
+                                </span>
+                            </div>
+                            <div class="fw-bold text-success">{{ pred.disease }}</div>
+                            <div class="small text-muted mb-2">{{ pred.crop }}</div>
+                            <div class="progress" style="height: 6px;" role="progressbar" aria-label="{{ pred.crop }} {{ pred.disease }} confidence" aria-valuenow="{{ pred.confidence_percent }}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar bg-success {% if not forloop.first %}bg-opacity-75{% endif %}" style="width: {{ pred.confidence_percent }}%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    <!-- Disease Information & Management Guidance -->
+    <section class="crop-panel agri-reveal agri-delay-2">
+        <h2 class="h5 fw-bold mb-3">
+            <i class="bi bi-journal-medical text-success me-1"></i>
+            {% if record.is_healthy %}Plant Care Guidance{% else %}Disease Information &amp; Management{% endif %}
+        </h2>
+
+        <div class="row g-4">
+            <div class="col-12 col-md-6">
+                <div class="crop-explain-box h-100">
+                    <h3 class="h6 fw-bold text-success mb-2">
+                        <i class="bi bi-eye me-1"></i> Symptoms to Check
+                    </h3>
+                    <p class="small text-muted mb-3">{{ disease_info.symptoms }}</p>
+
+                    <h3 class="h6 fw-bold text-success mb-2">
+                        <i class="bi bi-diagram-2 me-1"></i> Possible Causes
+                    </h3>
+                    <p class="small text-muted mb-0">{{ disease_info.causes }}</p>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="crop-explain-box h-100">
+                    <h3 class="h6 fw-bold text-success mb-2">
+                        <i class="bi bi-shield-check me-1"></i> Preventive Measures
+                    </h3>
+                    <ul class="small text-muted mb-3 ps-3">
+                        {% for step in disease_info.prevention %}
+                            <li class="mb-1">{{ step }}</li>
+                        {% endfor %}
+                    </ul>
+
+                    <h3 class="h6 fw-bold text-success mb-2">
+                        <i class="bi bi-clipboard2-pulse me-1"></i> General Management
+                    </h3>
+                    <p class="small text-muted mb-0">{{ disease_info.management }}</p>
+                </div>
+            </div>
+        </div>
+
+        <hr class="my-4 opacity-25">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 small text-muted">
+            <div>
+                <i class="bi bi-book me-1 text-success"></i>
+                <strong>Reference:</strong>
+                <a href="{{ disease_info.source.url }}" target="_blank" rel="noopener noreferrer" class="text-success text-decoration-none">
+                    {{ disease_info.source.name }}
+                </a>
+                &bull; Always confirm severe infections locally before applying any treatment.
+            </div>
+            <div class="text-nowrap">
+                Dataset: PlantVillage (CC BY-SA 3.0)
+            </div>
+        </div>
+    </section>
+
+</div>
+{% endblock %}

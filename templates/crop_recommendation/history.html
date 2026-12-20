@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Crop Recommendation History{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="{% url 'crop_recommendation:recommend' %}" class="text-decoration-none text-success">Crop Recommendation</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">History</li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 agri-reveal">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Crop Recommendation History</h1>
+            <p class="text-muted small mb-0">
+                Your private record of past soil and climate predictions for {{ user.username }}.
+            </p>
+        </div>
+        <a href="{% url 'crop_recommendation:recommend' %}" class="btn btn-agri">
+            <i class="bi bi-plus-circle me-1"></i> New Recommendation
+        </a>
+    </div>
+
+    {% if records %}
+        <div class="crop-panel p-0 overflow-hidden agri-reveal agri-delay-1">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 crop-history-table">
+                    <thead>
+                        <tr>
+                            <th>Date (IST)</th>
+                            <th>Best Suitable Crop</th>
+                            <th>Alternative Crop 1</th>
+                            <th>Alternative Crop 2</th>
+                            <th>N</th>
+                            <th>P</th>
+                            <th>K</th>
+                            <th>Temp (°C)</th>
+                            <th>Humidity (%)</th>
+                            <th>pH</th>
+                            <th>Rainfall (mm)</th>
+                            <th>Model</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                            <tr>
+                                <td class="text-nowrap small text-muted">
+                                    {{ record.created_at|date:"d M Y, h:i A" }} IST
+                                </td>
+                                <td>
+                                    <span class="fw-bold text-success">{{ record.crop_display_name }}</span>
+                                    {% if record.top_probability is not None %}
+                                        <div class="small text-muted">{{ record.top_probability }}%</div>
+                                    {% endif %}
+                                </td>
+                                <td class="crop-alt-cell">
+                                    {% if record.alternative_1 %}
+                                        <span class="badge crop-alt-badge fw-normal">
+                                            {{ record.alternative_1.display_name }} {{ record.alternative_1.probability_percent }}%
+                                        </span>
+                                    {% elif record.top_predictions %}
+                                        <span class="text-muted small">None &gt;0%</span>
+                                    {% else %}
+                                        <span class="text-muted small">&mdash;</span>
+                                    {% endif %}
+                                </td>
+                                <td class="crop-alt-cell">
+                                    {% if record.alternative_2 %}
+                                        <span class="badge crop-alt-badge fw-normal">
+                                            {{ record.alternative_2.display_name }} {{ record.alternative_2.probability_percent }}%
+                                        </span>
+                                    {% elif record.top_predictions %}
+                                        <span class="text-muted small">None &gt;0%</span>
+                                    {% else %}
+                                        <span class="text-muted small">&mdash;</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ record.nitrogen|floatformat:"-1" }}</td>
+                                <td>{{ record.phosphorus|floatformat:"-1" }}</td>
+                                <td>{{ record.potassium|floatformat:"-1" }}</td>
+                                <td>{{ record.temperature|floatformat:"-1" }}</td>
+                                <td>{{ record.humidity|floatformat:"-1" }}</td>
+                                <td>{{ record.ph|floatformat:"-2" }}</td>
+                                <td>{{ record.rainfall|floatformat:"-1" }}</td>
+                                <td>
+                                    {% if record.model_used %}
+                                        <span class="badge bg-light text-dark border fw-normal">{{ record.model_used }}</span>
+                                    {% else %}
+                                        <span class="text-muted small">&mdash;</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a
+                                        href="{% url 'crop_recommendation:result' pk=record.pk %}"
+                                        class="btn btn-outline-agri btn-sm"
+                                    >
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="crop-panel text-center py-5 agri-reveal agri-delay-1">
+            <div class="crop-empty-icon mx-auto mb-3" aria-hidden="true">
+                <i class="bi bi-inboxes"></i>
+            </div>
+            <h2 class="h5 fw-bold mb-2">No recommendations yet</h2>
+            <p class="text-muted small mb-4 mx-auto" style="max-width: 420px;">
+                Once you submit your soil nutrient and weather values, every crop recommendation will appear here for easy comparison.
+            </p>
+            <a href="{% url 'crop_recommendation:recommend' %}" class="btn btn-agri">
+                <i class="bi bi-stars me-1"></i> Get Your First Recommendation
+            </a>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

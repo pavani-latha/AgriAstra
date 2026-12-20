@@ -1,0 +1,401 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Edit Farmer Profile{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="{% url 'accounts:profile' %}" class="text-decoration-none text-success">Farmer Profile</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Edit Profile</li>
+        </ol>
+    </nav>
+
+    <!-- Page Header Banner -->
+    <section class="module-hero agri-reveal mb-4">
+        <div class="row align-items-center g-3 position-relative" style="z-index: 1;">
+            <div class="col-12 col-lg-8">
+                <div class="dashboard-hero-badge">
+                    <i class="bi bi-pencil-square"></i>
+                    <span>Profile Settings</span>
+                </div>
+                <h1 class="h2 fw-bold mb-2">Edit Your Farmer Profile</h1>
+                <p class="mb-0 module-hero-subtitle">
+                    Update your profile picture, contact information, and farm details. All changes are saved privately to your AgriAstra account.
+                </p>
+            </div>
+            <div class="col-12 col-lg-4 text-lg-end">
+                <a href="{% url 'accounts:profile' %}" class="btn btn-light fw-semibold rounded-pill px-4 shadow-sm">
+                    <i class="bi bi-arrow-left me-1 text-success"></i> Back to Profile
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <form method="POST" enctype="multipart/form-data" novalidate id="profileEditForm">
+        {% csrf_token %}
+
+        {% if user_form.non_field_errors or profile_form.non_field_errors %}
+            <div class="alert alert-danger rounded-3 small mb-4" role="alert">
+                {% for error in user_form.non_field_errors %}
+                    <div><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ error }}</div>
+                {% endfor %}
+                {% for error in profile_form.non_field_errors %}
+                    <div><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="row g-4">
+
+            <!-- Left Column: Profile Picture Upload & Preview -->
+            <div class="col-12 col-lg-4 agri-reveal agri-delay-1">
+                <section class="crop-panel h-100 d-flex flex-column align-items-center text-center">
+                    <h2 class="h6 fw-bold mb-1 w-100 text-start">
+                        <i class="bi bi-camera-fill text-success me-1"></i> Profile Picture
+                    </h2>
+                    <p class="small text-muted mb-3 w-100 text-start">
+                        Upload a clear photo to personalize your account.
+                    </p>
+
+                    <div class="profile-preview-frame mb-3">
+                        <img
+                            id="profilePreviewImg"
+                            src="{% if profile.profile_picture %}{{ profile.profile_picture.url }}{% endif %}"
+                            alt="Profile picture preview"
+                            class="profile-avatar-xl {% if not profile.profile_picture %}d-none{% endif %}"
+                        >
+                        <div
+                            id="profilePreviewFallback"
+                            class="profile-avatar-xl profile-avatar-fallback {% if profile.profile_picture %}d-none{% endif %}"
+                            aria-hidden="true"
+                        >
+                            {{ profile.initials }}
+                        </div>
+                    </div>
+
+                    <div class="small text-muted mb-2 d-none" id="profileFileMeta"></div>
+
+                    {{ profile_form.profile_picture }}
+
+                    <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+                        <button type="button" class="btn btn-outline-agri btn-sm" id="choosePhotoBtn">
+                            <i class="bi bi-upload me-1"></i>
+                            {% if profile.profile_picture %}Change Photo{% else %}Upload Photo{% endif %}
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-none" id="clearSelectedPhotoBtn">
+                            Undo Selection
+                        </button>
+                    </div>
+
+                    <div class="small text-muted mb-2">{{ profile_form.profile_picture.help_text }}</div>
+
+                    {% if profile_form.profile_picture.errors %}
+                        <div class="alert alert-danger rounded-3 small py-2 w-100 text-start mb-2" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            {{ profile_form.profile_picture.errors|join:" " }}
+                        </div>
+                    {% endif %}
+
+                    <div class="alert alert-danger rounded-3 small py-2 w-100 text-start d-none mb-2" id="photoClientAlert" role="alert"></div>
+
+                    {% if profile.profile_picture %}
+                        <div class="form-check text-start w-100 mt-auto pt-3 border-top">
+                            {{ profile_form.remove_profile_picture }}
+                            <label class="form-check-label small text-muted" for="{{ profile_form.remove_profile_picture.id_for_label }}">
+                                {{ profile_form.remove_profile_picture.label }}
+                            </label>
+                        </div>
+                    {% endif %}
+                </section>
+            </div>
+
+            <!-- Right Column: Personal & Farm Details Forms -->
+            <div class="col-12 col-lg-8 d-flex flex-column gap-4 agri-reveal agri-delay-2">
+
+                <!-- Personal Details Card -->
+                <section class="crop-panel">
+                    <div class="crop-section-title mb-3">
+                        <span class="crop-section-icon"><i class="bi bi-person-lines-fill"></i></span>
+                        <div>
+                            <h2 class="h6 fw-bold mb-0">Personal Details</h2>
+                            <p class="text-muted small mb-0">Manage your name, email, phone number, and short bio.</p>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-semibold small" for="{{ user_form.first_name.id_for_label }}">{{ user_form.first_name.label }}</label>
+                            {{ user_form.first_name }}
+                            {% if user_form.first_name.errors %}
+                                <div class="text-danger small mt-1">{{ user_form.first_name.errors|join:" " }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-semibold small" for="{{ user_form.last_name.id_for_label }}">{{ user_form.last_name.label }}</label>
+                            {{ user_form.last_name }}
+                            {% if user_form.last_name.errors %}
+                                <div class="text-danger small mt-1">{{ user_form.last_name.errors|join:" " }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-semibold small" for="{{ user_form.email.id_for_label }}">{{ user_form.email.label }}</label>
+                            {{ user_form.email }}
+                            {% if user_form.email.errors %}
+                                <div class="text-danger small mt-1">{{ user_form.email.errors|join:" " }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-semibold small" for="{{ profile_form.phone_number.id_for_label }}">{{ profile_form.phone_number.label }}</label>
+                            {{ profile_form.phone_number }}
+                            {% if profile_form.phone_number.help_text %}
+                                <div class="form-text">{{ profile_form.phone_number.help_text }}</div>
+                            {% endif %}
+                            {% if profile_form.phone_number.errors %}
+                                <div class="text-danger small mt-1">{{ profile_form.phone_number.errors|join:" " }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small" for="{{ profile_form.bio.id_for_label }}">{{ profile_form.bio.label }}</label>
+                            {{ profile_form.bio }}
+                            {% if profile_form.bio.help_text %}
+                                <div class="form-text">{{ profile_form.bio.help_text }}</div>
+                            {% endif %}
+                            {% if profile_form.bio.errors %}
+                                <div class="text-danger small mt-1">{{ profile_form.bio.errors|join:" " }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Farm Details Card -->
+                <section class="crop-panel">
+                    <div class="crop-section-title mb-3">
+                        <span class="crop-section-icon"><i class="bi bi-tree-fill"></i></span>
+                        <div>
+                            <h2 class="h6 fw-bold mb-0">Farm Details</h2>
+                            <p class="text-muted small mb-0">Tell AgriAstra about your farm location, land size, soil, and crops.</p>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-semibold small" for="{{ profile_form.farm_name.id_for_label }}">{{ profile_form.farm_name.label }}</label>
+                            {{ profile_form.farm_name }}
+                            {% if profile_form.farm_name.errors %}
+                                <div class="text-danger small mt-1">{{ profile_form.farm_name.errors|join:" " }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-semibold small" for="{{ profile_form.location.id_for_label }}">{{ profile_form.location.label }}</label>
+                            {{ profile_form.location }}
+                            {% if profile_form.location.help_text %}
+                                <div class="form-text">{{ profile_form.location.help_text }}</div>
+                            {% endif %}
+                            {% if profile_form.location.errors %}
+                                <div class="text-danger small mt-1">{{ profile_form.location.errors|join:" " }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-semibold small" for="{{ profile_form.land_size.id_for_label }}">{{ profile_form.land_size.label }}</label>
+                            <div class="row g-2">
+                                <div class="col-7">
+                                    {{ profile_form.land_size }}
+                                </div>
+                                <div class="col-5">
+                                    <label for="{{ profile_form.land_unit.id_for_label }}" class="visually-hidden">{{ profile_form.land_unit.label }}</label>
+                                    {{ profile_form.land_unit }}
+                                </div>
+                            </div>
+                            {% if profile_form.land_size.help_text %}
+                                <div class="form-text">{{ profile_form.land_size.help_text }}</div>
+                            {% endif %}
+                            {% if profile_form.land_size.errors %}
+                                <div class="text-danger small mt-1">{{ profile_form.land_size.errors|join:" " }}</div>
+                            {% endif %}
+                            {% if profile_form.land_unit.errors %}
+                                <div class="text-danger small mt-1">{{ profile_form.land_unit.errors|join:" " }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label fw-semibold small" for="{{ profile_form.soil_type.id_for_label }}">{{ profile_form.soil_type.label }}</label>
+                            {{ profile_form.soil_type }}
+                            {% if profile_form.soil_type.errors %}
+                                <div class="text-danger small mt-1">{{ profile_form.soil_type.errors|join:" " }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small" for="{{ profile_form.preferred_crops.id_for_label }}">{{ profile_form.preferred_crops.label }}</label>
+                            {{ profile_form.preferred_crops }}
+                            {% if profile_form.preferred_crops.help_text %}
+                                <div class="form-text">{{ profile_form.preferred_crops.help_text }}</div>
+                            {% endif %}
+                            {% if profile_form.preferred_crops.errors %}
+                                <div class="text-danger small mt-1">{{ profile_form.preferred_crops.errors|join:" " }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-column flex-sm-row gap-2 pt-4 mt-2 border-top">
+                        <button type="submit" class="btn btn-agri btn-lg px-4" id="saveProfileBtn">
+                            <i class="bi bi-check2-circle me-1"></i> Save Profile
+                        </button>
+                        <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary btn-lg px-4 rounded-3">
+                            Cancel
+                        </a>
+                    </div>
+                </section>
+
+            </div>
+
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const fileInput = document.getElementById("profilePictureInput");
+    const chooseBtn = document.getElementById("choosePhotoBtn");
+    const clearBtn = document.getElementById("clearSelectedPhotoBtn");
+    const removeCheckbox = document.getElementById("removeProfilePicture");
+    const previewImg = document.getElementById("profilePreviewImg");
+    const previewFallback = document.getElementById("profilePreviewFallback");
+    const fileMeta = document.getElementById("profileFileMeta");
+    const alertBox = document.getElementById("photoClientAlert");
+    const form = document.getElementById("profileEditForm");
+    const saveBtn = document.getElementById("saveProfileBtn");
+
+    if (!fileInput || !chooseBtn || !previewImg || !previewFallback) return;
+
+    const initialSrc = previewImg.getAttribute("src") || "";
+    const hasInitialImage = Boolean(initialSrc);
+    const maxBytes = {{ max_upload_mb }} * 1024 * 1024;
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    const allowedExts = [".jpg", ".jpeg", ".png", ".webp"];
+    const originalSaveHtml = saveBtn ? saveBtn.innerHTML : "";
+    let isSubmitting = false;
+
+    function showError(msg) {
+        if (!alertBox) return;
+        alertBox.textContent = msg;
+        alertBox.classList.remove("d-none");
+    }
+
+    function clearError() {
+        if (!alertBox) return;
+        alertBox.textContent = "";
+        alertBox.classList.add("d-none");
+    }
+
+    function restoreInitialPreview() {
+        fileInput.value = "";
+        if (fileMeta) {
+            fileMeta.textContent = "";
+            fileMeta.classList.add("d-none");
+        }
+        if (clearBtn) clearBtn.classList.add("d-none");
+        clearError();
+
+        if (hasInitialImage && !(removeCheckbox && removeCheckbox.checked)) {
+            previewImg.src = initialSrc;
+            previewImg.classList.remove("d-none");
+            previewFallback.classList.add("d-none");
+        } else {
+            previewImg.src = "";
+            previewImg.classList.add("d-none");
+            previewFallback.classList.remove("d-none");
+        }
+    }
+
+    chooseBtn.addEventListener("click", function () {
+        fileInput.click();
+    });
+
+    if (clearBtn) {
+        clearBtn.addEventListener("click", restoreInitialPreview);
+    }
+
+    if (removeCheckbox) {
+        removeCheckbox.addEventListener("change", function () {
+            if (removeCheckbox.checked && !fileInput.value) {
+                previewImg.classList.add("d-none");
+                previewFallback.classList.remove("d-none");
+            } else if (!removeCheckbox.checked && !fileInput.value && hasInitialImage) {
+                previewImg.src = initialSrc;
+                previewImg.classList.remove("d-none");
+                previewFallback.classList.add("d-none");
+            }
+        });
+    }
+
+    fileInput.addEventListener("change", function () {
+        clearError();
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) {
+            restoreInitialPreview();
+            return;
+        }
+        const lowerName = (file.name || "").toLowerCase();
+        const extOk = allowedExts.some((ext) => lowerName.endsWith(ext));
+        const typeOk = !file.type || allowedTypes.includes(file.type);
+        if (!extOk || !typeOk) {
+            restoreInitialPreview();
+            showError("Unsupported file format. Please choose a JPG, JPEG, PNG, or WEBP image.");
+            return;
+        }
+        if (file.size > maxBytes) {
+            const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+            restoreInitialPreview();
+            showError("Image file is too large (" + sizeMb + " MB). Maximum allowed size is {{ max_upload_mb }} MB.");
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            previewImg.src = e.target.result;
+            previewImg.classList.remove("d-none");
+            previewFallback.classList.add("d-none");
+            if (removeCheckbox) removeCheckbox.checked = false;
+            if (fileMeta) {
+                const kb = Math.round(file.size / 1024);
+                fileMeta.textContent = file.name + " (" + (kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB") + ")";
+                fileMeta.classList.remove("d-none");
+            }
+            if (clearBtn) clearBtn.classList.remove("d-none");
+        };
+        reader.readAsDataURL(file);
+    });
+
+    if (form && saveBtn) {
+        form.addEventListener("submit", function (e) {
+            if (isSubmitting) {
+                e.preventDefault();
+                return;
+            }
+            isSubmitting = true;
+            saveBtn.disabled = true;
+            saveBtn.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Saving...';
+        });
+
+        window.addEventListener("pageshow", function (e) {
+            if (e.persisted) {
+                isSubmitting = false;
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = originalSaveHtml;
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

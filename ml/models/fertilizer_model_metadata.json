@@ -1,0 +1,604 @@
+{
+  "selected_model": "Random Forest",
+  "selection_criterion": "Highest 5-fold Stratified CV Macro F1-score on training set (tie-break: test Macro F1, CV Accuracy, test Accuracy)",
+  "numeric_features": [
+    "temperature",
+    "humidity",
+    "moisture",
+    "nitrogen",
+    "phosphorus",
+    "potassium"
+  ],
+  "categorical_features": [
+    "soil_type",
+    "crop_type"
+  ],
+  "feature_columns": [
+    "temperature",
+    "humidity",
+    "moisture",
+    "nitrogen",
+    "phosphorus",
+    "potassium",
+    "soil_type",
+    "crop_type"
+  ],
+  "target_column": "fertilizer_name",
+  "classes": [
+    "10-26-26",
+    "14-35-14",
+    "17-17-17",
+    "20-20",
+    "28-28",
+    "DAP",
+    "Urea"
+  ],
+  "split": {
+    "method": "Stratified train/test split",
+    "test_size": 0.2,
+    "train_rows": 79,
+    "test_rows": 20,
+    "random_state": 42,
+    "cv_folds": 5
+  },
+  "dataset": {
+    "source_name": "Fertilizer Prediction Dataset (G D Abhishek, Kaggle / mirrored on Hugging Face)",
+    "source_url": "https://www.kaggle.com/datasets/gdabhishek/fertilizer-prediction",
+    "mirror_url": "https://huggingface.co/datasets/kaifahmad/Fertilizer-Prediction/resolve/main/Fertilizer%20Prediction.csv",
+    "license": "Apache 2.0 on Hugging Face mirror (kaifahmad/Fertilizer-Prediction); listed as Unknown on original Kaggle card",
+    "filename": "Fertilizer_Prediction.csv",
+    "sha256": "fc185064de82310f3343ba6dc85631ebca2c09ebbd0de522fc1731a4db2b7b0a",
+    "initial_rows": 99,
+    "final_rows": 99,
+    "missing_values_before_cleaning": {
+      "temperature": 0,
+      "humidity": 0,
+      "moisture": 0,
+      "nitrogen": 0,
+      "phosphorus": 0,
+      "potassium": 0,
+      "soil_type": 0,
+      "crop_type": 0,
+      "fertilizer_name": 0
+    },
+    "duplicate_rows_removed": 0,
+    "feature_only_duplicate_rows": 0,
+    "num_classes": 7,
+    "class_counts": {
+      "10-26-26": 7,
+      "14-35-14": 14,
+      "17-17-17": 7,
+      "20-20": 14,
+      "28-28": 17,
+      "DAP": 18,
+      "Urea": 22
+    },
+    "soil_types": [
+      "Black",
+      "Clayey",
+      "Loamy",
+      "Red",
+      "Sandy"
+    ],
+    "crop_types": [
+      "Barley",
+      "Cotton",
+      "Ground Nuts",
+      "Maize",
+      "Millets",
+      "Oil seeds",
+      "Paddy",
+      "Pulses",
+      "Sugarcane",
+      "Tobacco",
+      "Wheat"
+    ],
+    "feature_ranges": {
+      "temperature": {
+        "min": 25.0,
+        "max": 38.0,
+        "mean": 30.28
+      },
+      "humidity": {
+        "min": 50.0,
+        "max": 72.0,
+        "mean": 59.15
+      },
+      "moisture": {
+        "min": 25.0,
+        "max": 65.0,
+        "mean": 43.18
+      },
+      "nitrogen": {
+        "min": 4.0,
+        "max": 42.0,
+        "mean": 18.91
+      },
+      "phosphorus": {
+        "min": 0.0,
+        "max": 42.0,
+        "mean": 18.61
+      },
+      "potassium": {
+        "min": 0.0,
+        "max": 19.0,
+        "mean": 3.38
+      }
+    },
+    "fertilizer_profiles": {
+      "10-26-26": {
+        "temperature": {
+          "min": 25.0,
+          "max": 36.0,
+          "mean": 29.71
+        },
+        "humidity": {
+          "min": 50.0,
+          "max": 68.0,
+          "mean": 58.14
+        },
+        "moisture": {
+          "min": 27.0,
+          "max": 50.0,
+          "mean": 39.29
+        },
+        "nitrogen": {
+          "min": 4.0,
+          "max": 13.0,
+          "mean": 7.57
+        },
+        "phosphorus": {
+          "min": 15.0,
+          "max": 21.0,
+          "mean": 17.71
+        },
+        "potassium": {
+          "min": 16.0,
+          "max": 19.0,
+          "mean": 17.71
+        }
+      },
+      "14-35-14": {
+        "temperature": {
+          "min": 28.0,
+          "max": 38.0,
+          "mean": 31.36
+        },
+        "humidity": {
+          "min": 54.0,
+          "max": 70.0,
+          "mean": 61.14
+        },
+        "moisture": {
+          "min": 25.0,
+          "max": 63.0,
+          "mean": 45.21
+        },
+        "nitrogen": {
+          "min": 5.0,
+          "max": 10.0,
+          "mean": 8.21
+        },
+        "phosphorus": {
+          "min": 22.0,
+          "max": 33.0,
+          "mean": 29.57
+        },
+        "potassium": {
+          "min": 7.0,
+          "max": 10.0,
+          "mean": 8.57
+        }
+      },
+      "17-17-17": {
+        "temperature": {
+          "min": 25.0,
+          "max": 34.0,
+          "mean": 29.0
+        },
+        "humidity": {
+          "min": 50.0,
+          "max": 65.0,
+          "mean": 57.57
+        },
+        "moisture": {
+          "min": 26.0,
+          "max": 63.0,
+          "mean": 47.14
+        },
+        "nitrogen": {
+          "min": 10.0,
+          "max": 15.0,
+          "mean": 12.14
+        },
+        "phosphorus": {
+          "min": 11.0,
+          "max": 15.0,
+          "mean": 13.14
+        },
+        "potassium": {
+          "min": 10.0,
+          "max": 15.0,
+          "mean": 13.0
+        }
+      },
+      "20-20": {
+        "temperature": {
+          "min": 25.0,
+          "max": 36.0,
+          "mean": 29.14
+        },
+        "humidity": {
+          "min": 50.0,
+          "max": 68.0,
+          "mean": 57.57
+        },
+        "moisture": {
+          "min": 30.0,
+          "max": 64.0,
+          "mean": 45.29
+        },
+        "nitrogen": {
+          "min": 8.0,
+          "max": 14.0,
+          "mean": 11.21
+        },
+        "phosphorus": {
+          "min": 8.0,
+          "max": 15.0,
+          "mean": 11.57
+        },
+        "potassium": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0
+        }
+      },
+      "28-28": {
+        "temperature": {
+          "min": 25.0,
+          "max": 34.0,
+          "mean": 29.53
+        },
+        "humidity": {
+          "min": 50.0,
+          "max": 65.0,
+          "mean": 58.12
+        },
+        "moisture": {
+          "min": 31.0,
+          "max": 64.0,
+          "mean": 41.94
+        },
+        "nitrogen": {
+          "min": 21.0,
+          "max": 24.0,
+          "mean": 22.65
+        },
+        "phosphorus": {
+          "min": 18.0,
+          "max": 28.0,
+          "mean": 21.06
+        },
+        "potassium": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0
+        }
+      },
+      "DAP": {
+        "temperature": {
+          "min": 26.0,
+          "max": 37.0,
+          "mean": 31.83
+        },
+        "humidity": {
+          "min": 52.0,
+          "max": 70.0,
+          "mean": 61.33
+        },
+        "moisture": {
+          "min": 27.0,
+          "max": 65.0,
+          "mean": 42.61
+        },
+        "nitrogen": {
+          "min": 10.0,
+          "max": 15.0,
+          "mean": 12.94
+        },
+        "phosphorus": {
+          "min": 35.0,
+          "max": 42.0,
+          "mean": 38.44
+        },
+        "potassium": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0
+        }
+      },
+      "Urea": {
+        "temperature": {
+          "min": 25.0,
+          "max": 38.0,
+          "mean": 30.23
+        },
+        "humidity": {
+          "min": 50.0,
+          "max": 72.0,
+          "mean": 58.73
+        },
+        "moisture": {
+          "min": 29.0,
+          "max": 65.0,
+          "mean": 41.95
+        },
+        "nitrogen": {
+          "min": 35.0,
+          "max": 42.0,
+          "mean": 38.36
+        },
+        "phosphorus": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0
+        },
+        "potassium": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0
+        }
+      }
+    },
+    "header_normalizations": {
+      "Temparature": "temperature",
+      "Humidity ": "humidity",
+      "Phosphorous": "phosphorus",
+      "Soil Type": "soil_type",
+      "Crop Type": "crop_type",
+      "Fertilizer Name": "fertilizer_name"
+    },
+    "limitations": [
+      "Small dataset (99 rows across 7 fertilizer classes) with mild class imbalance (7 to 22 samples per class).",
+      "The 20% held-out test set has only 20 rows, so 5-fold Stratified CV on the training set is used as the primary selection metric.",
+      "In this benchmark dataset, high N/P/K input values correlate with nutrient-matched fertilizers (e.g., high N -> Urea, high P -> DAP) rather than deficiency deficits; always validate dosages with a local soil test.",
+      "Larger 8,000-row and 100,000-row Kaggle variants were audited and rejected because their 5-fold CV accuracy (~14-15%) matched random guessing (1/7 = 14.3%)."
+    ]
+  },
+  "model_comparison": {
+    "Random Forest": {
+      "cv_accuracy_mean": 0.9617,
+      "cv_accuracy_std": 0.0504,
+      "cv_f1_macro_mean": 0.9448,
+      "cv_f1_macro_std": 0.0709,
+      "test_accuracy": 1.0,
+      "test_precision_macro": 1.0,
+      "test_recall_macro": 1.0,
+      "test_f1_macro": 1.0,
+      "confusion_matrix": [
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5
+        ]
+      ]
+    },
+    "XGBoost": {
+      "cv_accuracy_mean": 0.9483,
+      "cv_accuracy_std": 0.0495,
+      "cv_f1_macro_mean": 0.8943,
+      "cv_f1_macro_std": 0.0984,
+      "test_accuracy": 1.0,
+      "test_precision_macro": 1.0,
+      "test_recall_macro": 1.0,
+      "test_f1_macro": 1.0,
+      "confusion_matrix": [
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5
+        ]
+      ]
+    },
+    "Logistic Regression": {
+      "cv_accuracy_mean": 0.9367,
+      "cv_accuracy_std": 0.0559,
+      "cv_f1_macro_mean": 0.8714,
+      "cv_f1_macro_std": 0.1061,
+      "test_accuracy": 1.0,
+      "test_precision_macro": 1.0,
+      "test_recall_macro": 1.0,
+      "test_f1_macro": 1.0,
+      "confusion_matrix": [
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5
+        ]
+      ]
+    }
+  },
+  "environment": {
+    "python": "3.12.10",
+    "pandas": "3.1.1",
+    "numpy": "2.5.5",
+    "scikit_learn": "1.9.1",
+    "xgboost": "3.4.1"
+  },
+  "trained_at_utc": "2026-12-19T15:40:15.891304+00:00"
+}

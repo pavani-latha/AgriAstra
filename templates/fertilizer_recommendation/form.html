@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Fertilizer Recommendation{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Fertilizer Recommendation</li>
+        </ol>
+    </nav>
+
+    <!-- Page Header Banner -->
+    <section
+        class="module-hero module-hero--photo agri-reveal mb-4"
+        style="background-image: url('{% static 'images/fertilizer-recommendation.webp' %}');"
+    >
+        <div class="row align-items-center g-3 position-relative" style="z-index: 1;">
+            <div class="col-12 col-lg-8">
+                <div class="dashboard-hero-badge">
+                    <i class="bi bi-droplet-fill"></i>
+                    <span>ML-Powered Module</span>
+                </div>
+                <h1 class="h2 fw-bold mb-2">Find a Matching Fertilizer Grade</h1>
+                <p class="mb-0 module-hero-subtitle">
+                    Enter your soil type, crop, moisture, climate, and N–P–K values below. Our trained Random Forest pipeline will predict the closest matching fertilizer grade from the dataset.
+                </p>
+            </div>
+            <div class="col-12 col-lg-4 text-lg-end">
+                <a href="{% url 'fertilizer_recommendation:history' %}" class="btn btn-light fw-semibold rounded-pill px-4 shadow-sm">
+                    <i class="bi bi-clock-history me-1 text-success"></i>
+                    Recommendation History
+                    {% if recent_count %}
+                        <span class="badge bg-success ms-1 rounded-pill">{{ recent_count }}</span>
+                    {% endif %}
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Honest Dataset Limitation Notice -->
+    <div class="crop-notice-amber agri-reveal mb-4" role="status">
+        <div class="d-flex align-items-start gap-2">
+            <i class="bi bi-info-circle-fill mt-1 flex-shrink-0" aria-hidden="true"></i>
+            <div class="small">
+                <strong>Important dataset note:</strong>
+                This module uses the 99-row public <em>Fertilizer Prediction</em> benchmark dataset (<code>N: 4–42</code>, <code>P: 0–42</code>, <code>K: 0–19</code>). Because the dataset is small and maps nutrient profiles directly to fertilizer labels rather than calculating soil deficiencies, treat predictions as educational decision support only and always confirm actual fertilizer choice and dosage with a soil test or local agricultural advisor.
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- Left: Input Form -->
+        <div class="col-12 col-lg-8 agri-reveal agri-delay-1">
+            <div class="crop-panel">
+                <form method="POST" novalidate class="crop-form" id="fertilizerRecommendForm">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger rounded-3 small mb-4" role="alert">
+                            {% for error in form.non_field_errors %}
+                                <div><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <!-- Section 1: Soil & Crop -->
+                    <div class="mb-4">
+                        <div class="crop-section-title">
+                            <span class="crop-section-icon"><i class="bi bi-geo-alt-fill"></i></span>
+                            <div>
+                                <h2 class="h6 fw-bold mb-0">Soil &amp; Crop Details</h2>
+                                <p class="text-muted small mb-0">Select the soil texture and crop supported by the trained model.</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-1">
+                            <div class="col-12 col-md-6">
+                                <label for="{{ form.soil_type.id_for_label }}" class="form-label fw-semibold small">
+                                    <i class="bi bi-layers text-success me-1"></i>
+                                    {{ form.soil_type.label }}
+                                </label>
+                                {{ form.soil_type }}
+                                <div class="form-text">{{ form.soil_type.help_text }}</div>
+                                {% if form.soil_type.errors %}
+                                    <div class="text-danger small mt-1">{{ form.soil_type.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="{{ form.crop_type.id_for_label }}" class="form-label fw-semibold small">
+                                    <i class="bi bi-tree text-success me-1"></i>
+                                    {{ form.crop_type.label }}
+                                </label>
+                                {{ form.crop_type }}
+                                <div class="form-text">{{ form.crop_type.help_text }}</div>
+                                {% if form.crop_type.errors %}
+                                    <div class="text-danger small mt-1">{{ form.crop_type.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4 opacity-25">
+
+                    <!-- Section 2: N-P-K Values -->
+                    <div class="mb-4">
+                        <div class="crop-section-title">
+                            <span class="crop-section-icon"><i class="bi bi-layers-fill"></i></span>
+                            <div>
+                                <h2 class="h6 fw-bold mb-0">Macronutrients (N–P–K)</h2>
+                                <p class="text-muted small mb-0">Enter the nitrogen, phosphorus, and potassium values.</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-1">
+                            <div class="col-12 col-md-4">
+                                <div class="npk-card npk-card--n">
+                                    <label for="{{ form.nitrogen.id_for_label }}" class="form-label fw-semibold small d-flex align-items-center gap-2">
+                                        <span class="npk-badge">N</span>
+                                        <span>{{ form.nitrogen.label }}</span>
+                                    </label>
+                                    <div class="input-group">
+                                        {{ form.nitrogen }}
+                                        <span class="input-group-text crop-unit">ratio</span>
+                                    </div>
+                                    <div class="form-text">{{ form.nitrogen.help_text }}</div>
+                                    {% if form.nitrogen.errors %}
+                                        <div class="text-danger small mt-1">{{ form.nitrogen.errors|join:", " }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <div class="npk-card npk-card--p">
+                                    <label for="{{ form.phosphorus.id_for_label }}" class="form-label fw-semibold small d-flex align-items-center gap-2">
+                                        <span class="npk-badge">P</span>
+                                        <span>{{ form.phosphorus.label }}</span>
+                                    </label>
+                                    <div class="input-group">
+                                        {{ form.phosphorus }}
+                                        <span class="input-group-text crop-unit">ratio</span>
+                                    </div>
+                                    <div class="form-text">{{ form.phosphorus.help_text }}</div>
+                                    {% if form.phosphorus.errors %}
+                                        <div class="text-danger small mt-1">{{ form.phosphorus.errors|join:", " }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <div class="npk-card npk-card--k">
+                                    <label for="{{ form.potassium.id_for_label }}" class="form-label fw-semibold small d-flex align-items-center gap-2">
+                                        <span class="npk-badge">K</span>
+                                        <span>{{ form.potassium.label }}</span>
+                                    </label>
+                                    <div class="input-group">
+                                        {{ form.potassium }}
+                                        <span class="input-group-text crop-unit">ratio</span>
+                                    </div>
+                                    <div class="form-text">{{ form.potassium.help_text }}</div>
+                                    {% if form.potassium.errors %}
+                                        <div class="text-danger small mt-1">{{ form.potassium.errors|join:", " }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4 opacity-25">
+
+                    <!-- Section 3: Climate & Moisture -->
+                    <div class="mb-4">
+                        <div class="crop-section-title">
+                            <span class="crop-section-icon"><i class="bi bi-cloud-sun-fill"></i></span>
+                            <div>
+                                <h2 class="h6 fw-bold mb-0">Climate &amp; Soil Moisture</h2>
+                                <p class="text-muted small mb-0">Local temperature, relative humidity, and soil moisture percentage.</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-1">
+                            <div class="col-12 col-md-4">
+                                <label for="{{ form.temperature.id_for_label }}" class="form-label fw-semibold small">
+                                    <i class="bi bi-thermometer-half text-success me-1"></i>
+                                    {{ form.temperature.label }}
+                                </label>
+                                <div class="input-group">
+                                    {{ form.temperature }}
+                                    <span class="input-group-text crop-unit">°C</span>
+                                </div>
+                                <div class="form-text">{{ form.temperature.help_text }}</div>
+                                {% if form.temperature.errors %}
+                                    <div class="text-danger small mt-1">{{ form.temperature.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <label for="{{ form.humidity.id_for_label }}" class="form-label fw-semibold small">
+                                    <i class="bi bi-moisture text-success me-1"></i>
+                                    {{ form.humidity.label }}
+                                </label>
+                                <div class="input-group">
+                                    {{ form.humidity }}
+                                    <span class="input-group-text crop-unit">%</span>
+                                </div>
+                                <div class="form-text">{{ form.humidity.help_text }}</div>
+                                {% if form.humidity.errors %}
+                                    <div class="text-danger small mt-1">{{ form.humidity.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <label for="{{ form.moisture.id_for_label }}" class="form-label fw-semibold small">
+                                    <i class="bi bi-droplet-half text-success me-1"></i>
+                                    {{ form.moisture.label }}
+                                </label>
+                                <div class="input-group">
+                                    {{ form.moisture }}
+                                    <span class="input-group-text crop-unit">%</span>
+                                </div>
+                                <div class="form-text">{{ form.moisture.help_text }}</div>
+                                {% if form.moisture.errors %}
+                                    <div class="text-danger small mt-1">{{ form.moisture.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="d-flex flex-column flex-sm-row gap-2 pt-2">
+                        <button type="submit" class="btn btn-agri btn-lg px-4" id="fertilizerSubmitBtn">
+                            <i class="bi bi-stars me-1"></i> Recommend Fertilizer
+                        </button>
+                        <button type="reset" class="btn btn-outline-secondary btn-lg px-4 rounded-3">
+                            Clear Form
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right: Guidance Sidebar -->
+        <div class="col-12 col-lg-4 agri-reveal agri-delay-2">
+            <div class="crop-panel h-100 d-flex flex-column gap-3">
+                <div class="sidebar-visual-wrap">
+                    <img
+                        src="{% static 'images/npk-soil-plant.webp' %}"
+                        alt="Illustration of fertile soil, sprouting green plant seedling, and nutrient droplets"
+                        class="sidebar-visual-img"
+                        loading="lazy"
+                    >
+                </div>
+
+                <div>
+                    <h2 class="h6 fw-bold mb-2">
+                        <i class="bi bi-lightbulb-fill text-warning me-1"></i> Responsible Fertilizer Use
+                    </h2>
+                    <ul class="list-unstyled small text-muted mb-0 d-flex flex-column gap-2">
+                        <li class="d-flex gap-2">
+                            <i class="bi bi-check2-circle text-success mt-1"></i>
+                            <span>Always rely on a verified soil health card before buying or applying fertilizer.</span>
+                        </li>
+                        <li class="d-flex gap-2">
+                            <i class="bi bi-check2-circle text-success mt-1"></i>
+                            <span>Values outside the training range are accepted with a clear notice so you can review reliability.</span>
+                        </li>
+                        <li class="d-flex gap-2">
+                            <i class="bi bi-check2-circle text-success mt-1"></i>
+                            <span>Every recommendation is saved privately to your account history in IST.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <hr class="my-1 opacity-25">
+
+                <div>
+                    <h3 class="h6 fw-bold mb-2">
+                        <i class="bi bi-database-check text-success me-1"></i> About the Model
+                    </h3>
+                    <p class="small text-muted mb-0">
+                        Predictions come from a leak-free Random Forest pipeline (One-Hot Encoding for soil and crop types) covering 7 common fertilizer grades: <code>Urea</code>, <code>DAP</code>, <code>28-28</code>, <code>20-20</code>, <code>14-35-14</code>, <code>17-17-17</code>, and <code>10-26-26</code>.
+                    </p>
+                </div>
+
+                <div class="mt-auto pt-2">
+                    <a href="{% url 'fertilizer_recommendation:history' %}" class="btn btn-outline-agri w-100">
+                        <i class="bi bi-clock-history me-1"></i> View Saved History
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form = document.getElementById("fertilizerRecommendForm");
+    const submitBtn = document.getElementById("fertilizerSubmitBtn");
+    if (!form || !submitBtn) return;
+
+    const originalHtml = submitBtn.innerHTML;
+    let isSubmitting = false;
+
+    form.addEventListener("submit", function (event) {
+        if (isSubmitting) {
+            event.preventDefault();
+            return;
+        }
+        isSubmitting = true;
+        submitBtn.disabled = true;
+        submitBtn.setAttribute("aria-busy", "true");
+        submitBtn.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' +
+            "Generating recommendation...";
+    });
+
+    window.addEventListener("pageshow", function (event) {
+        if (event.persisted) {
+            isSubmitting = false;
+            submitBtn.disabled = false;
+            submitBtn.removeAttribute("aria-busy");
+            submitBtn.innerHTML = originalHtml;
+        }
+    });
+})();
+</script>
+{% endblock %}

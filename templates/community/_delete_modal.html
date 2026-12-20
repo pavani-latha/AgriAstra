@@ -1,0 +1,24 @@
+<!-- Shared Delete Confirmation Modal -->
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h2 class="modal-title h5 fw-bold" id="confirmDeleteModalLabel">Confirm Delete</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-muted small" id="confirmDeleteModalBody">
+                Are you sure you want to delete this item? This action cannot be undone.
+            </div>
+            <div class="modal-footer border-top-0 pt-0">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" action="" id="confirmDeleteForm" class="m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" id="confirmDeleteNext" value="">
+                    <button type="submit" class="btn btn-danger rounded-pill px-4" id="confirmDeleteSubmitBtn">
+                        <i class="bi bi-trash3 me-1"></i> Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

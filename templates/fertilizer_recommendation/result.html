@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ record.predicted_fertilizer }} — Fertilizer Result{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="{% url 'fertilizer_recommendation:recommend' %}" class="text-decoration-none text-success">Fertilizer Recommendation</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Result</li>
+        </ol>
+    </nav>
+
+    <!-- Main Recommendation Card -->
+    <section class="crop-result-card agri-reveal mb-4">
+        <div class="row g-0 align-items-stretch">
+            <div class="col-12 col-lg-5">
+                <div class="crop-result-media h-100">
+                    <img
+                        src="{% static 'images/fertilizer-recommendation.webp' %}"
+                        alt="Farmer applying granular fertilizer to seedlings"
+                        class="crop-result-img"
+                        decoding="async"
+                    >
+                </div>
+            </div>
+            <div class="col-12 col-lg-7 d-flex flex-column justify-content-center p-4 p-lg-5">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="crop-result-pill">
+                        <i class="bi bi-check-circle-fill me-1"></i> Recommended Fertilizer
+                    </span>
+                    <span class="crop-model-pill">
+                        <i class="bi bi-diagram-3 me-1"></i> NPK {{ fert_info.npk_ratio }}
+                    </span>
+                    {% if record.model_used %}
+                        <span class="crop-model-pill">
+                            <i class="bi bi-cpu me-1"></i> {{ record.model_used }}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <h1 class="display-5 fw-bold text-success mb-1">{{ record.predicted_fertilizer }}</h1>
+                <div class="text-muted fw-medium mb-3">{{ fert_info.full_name }}</div>
+                <p class="text-muted mb-3">{{ fert_info.description }}</p>
+
+                <div class="crop-explain-box mb-3">
+                    <div class="small fw-semibold text-success mb-1">
+                        <i class="bi bi-droplet-half me-1" aria-hidden="true"></i>
+                        Standard Nutrient Composition
+                    </div>
+                    <p class="small text-muted mb-0">{{ fert_info.nutrient_summary }}</p>
+                </div>
+
+                {% if match_explanation %}
+                    <div class="crop-explain-box mb-3">
+                        <div class="small fw-semibold text-success mb-1">
+                            <i class="bi bi-compass me-1" aria-hidden="true"></i>
+                            Why the model selected this grade
+                        </div>
+                        <p class="small text-muted mb-0">{{ match_explanation.summary }}</p>
+                    </div>
+                {% endif %}
+
+                {% if top_probability is not None %}
+                    <div class="crop-prob-box mb-3">
+                        <div class="d-flex justify-content-between align-items-center small fw-semibold mb-1">
+                            <span>Model Probability Score</span>
+                            <span class="text-success">{{ top_probability }}%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;" role="progressbar" aria-label="Model probability score" aria-valuenow="{{ top_probability }}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar bg-success" style="width: {{ top_probability }}%;"></div>
+                        </div>
+                        <div class="form-text mt-1">
+                            Shows how strongly the trained Random Forest trees agreed on this fertilizer label. This is not guaranteed real-world accuracy or a yield guarantee.
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if is_low_confidence %}
+                    <div class="crop-notice-amber mb-3" role="status">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi bi-exclamation-circle mt-1 flex-shrink-0" aria-hidden="true"></i>
+                            <div class="small">
+                                <strong>Mixed signals (below {{ low_confidence_threshold }}% probability):</strong>
+                                The model split its votes across multiple fertilizer grades for these inputs. Compare the alternatives below and confirm with a soil test before applying fertilizer.
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="small text-muted mb-4">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    Saved on {{ record.created_at|date:"d M Y, h:i A" }} IST
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'fertilizer_recommendation:recommend' %}" class="btn btn-agri">
+                        <i class="bi bi-arrow-repeat me-1"></i> New Recommendation
+                    </a>
+                    <a href="{% url 'fertilizer_recommendation:history' %}" class="btn btn-outline-agri">
+                        <i class="bi bi-clock-history me-1"></i> View History
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Honest Dataset / Out-of-Range Notices -->
+    {% if range_warnings %}
+        <section class="crop-notice-amber agri-reveal agri-delay-1 mb-4" role="status">
+            <div class="d-flex align-items-start gap-2">
+                <i class="bi bi-info-circle-fill mt-1 flex-shrink-0" aria-hidden="true"></i>
+                <div class="small">
+                    <div class="fw-semibold mb-1">Input Outside Training Range</div>
+                    <p class="mb-2">
+                        One or more submitted values fall outside the 99-row training dataset range. Your entered values were preserved unchanged, but predictions outside this range may be less reliable.
+                    </p>
+                    <ul class="mb-0 ps-3">
+                        {% for warning in range_warnings %}
+                            <li>{{ warning.message }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </section>
+    {% endif %}
+
+    <!-- General Application Guidance & Dataset Caveat -->
+    <section class="crop-panel agri-reveal agri-delay-1 mb-4">
+        <div class="row g-4">
+            <div class="col-12 col-md-7">
+                <h2 class="h6 fw-bold mb-2">
+                    <i class="bi bi-shield-check text-success me-1"></i> General Application Guidance
+                </h2>
+                <p class="small text-muted mb-0">{{ fert_info.guidance }}</p>
+            </div>
+            <div class="col-12 col-md-5 border-md-start">
+                <h2 class="h6 fw-bold mb-2">
+                    <i class="bi bi-exclamation-triangle text-warning me-1"></i> Dataset Limitation
+                </h2>
+                <p class="small text-muted mb-0">
+                    Trained on a small 99-row public benchmark dataset where high input N/P/K values correlate with nutrient-matched fertilizer labels rather than soil-deficiency corrections. Always validate fertilizer choice and dosage with a soil test report and local extension officer.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Alternative Options -->
+    {% if alt_cards %}
+        <section class="crop-panel agri-reveal agri-delay-1 mb-4">
+            <h2 class="h5 fw-bold mb-1">
+                <i class="bi bi-list-stars text-success me-1"></i> Other Model-Supported Grades
+            </h2>
+            <p class="text-muted small mb-3">
+                Additional fertilizer labels that received non-zero probability from the trained Random Forest model for your inputs.
+            </p>
+            <div class="row g-3">
+                {% for card in alt_cards %}
+                    <div class="col-12 col-md-6">
+                        <div class="crop-alt-item h-100 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                                <span class="crop-alt-rank-pill">{{ card.heading }}</span>
+                                <span class="badge bg-success-subtle text-success rounded-pill px-3">
+                                    {{ card.probability_percent }}%
+                                </span>
+                            </div>
+                            <div class="d-flex align-items-baseline justify-content-between gap-2 mb-1">
+                                <h3 class="h5 fw-bold text-success mb-0">{{ card.fertilizer }}</h3>
+                                <span class="small text-muted">NPK {{ card.npk_ratio }}</span>
+                            </div>
+                            <div class="progress mb-2" style="height: 6px;" role="progressbar" aria-label="{{ card.fertilizer }} model probability" aria-valuenow="{{ card.probability_percent }}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar bg-success bg-opacity-75" style="width: {{ card.probability_percent }}%;"></div>
+                            </div>
+                            <p class="small text-muted mb-2">{{ card.description }}</p>
+                            {% if card.explanation %}
+                                <p class="small text-muted mb-0 mt-auto pt-2 border-top crop-alt-explain">
+                                    <strong class="text-dark">Match check:</strong> {{ card.explanation.summary }}
+                                </p>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    <!-- Submitted Inputs Summary -->
+    <section class="crop-panel agri-reveal agri-delay-2">
+        <h2 class="h5 fw-bold mb-3">
+            <i class="bi bi-clipboard2-data text-success me-1"></i> Submitted Soil, Crop &amp; Climate Inputs
+        </h2>
+        <div class="row g-3">
+            <div class="col-6 col-md-3">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Soil Type</div>
+                    <div class="crop-metric-value fs-5">{{ record.soil_type }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Crop Type</div>
+                    <div class="crop-metric-value fs-5">{{ record.crop_type }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Nitrogen (N)</div>
+                    <div class="crop-metric-value">{{ record.nitrogen|floatformat:"-2" }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Phosphorus (P)</div>
+                    <div class="crop-metric-value">{{ record.phosphorus|floatformat:"-2" }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Potassium (K)</div>
+                    <div class="crop-metric-value">{{ record.potassium|floatformat:"-2" }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Temperature</div>
+                    <div class="crop-metric-value">{{ record.temperature|floatformat:"-2" }} <small>°C</small></div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Humidity</div>
+                    <div class="crop-metric-value">{{ record.humidity|floatformat:"-2" }} <small>%</small></div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="crop-metric-box">
+                    <div class="crop-metric-label">Soil Moisture</div>
+                    <div class="crop-metric-value">{{ record.moisture|floatformat:"-2" }} <small>%</small></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+{% endblock %}

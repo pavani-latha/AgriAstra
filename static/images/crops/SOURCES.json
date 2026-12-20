@@ -1,0 +1,117 @@
+{
+  "apple": {
+    "file": "static/images/crops/apple.webp",
+    "license": "CC BY-SA 4.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Apple_Trees_Kalga_Parbati_Himachal_Nov21_D72_21298.jpg",
+    "title": "File:Apple Trees Kalga Parbati Himachal Nov21 D72 21298.jpg"
+  },
+  "banana": {
+    "file": "static/images/crops/banana.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Banana"
+  },
+  "blackgram": {
+    "file": "static/images/crops/blackgram.webp",
+    "license": "CC BY-SA 3.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Black_gram.jpg",
+    "title": "File:Black gram.jpg"
+  },
+  "chickpea": {
+    "file": "static/images/crops/chickpea.webp",
+    "license": "GFDL 1.2",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Chickpea_BNC.jpg"
+  },
+  "coconut": {
+    "file": "static/images/crops/coconut.webp",
+    "license": "CC BY 2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Cocos_nucifera_(coconut_palm_trees)_(Sanibel_Island,_Florida,_USA)_4_(25000612234).jpg",
+    "title": "File:Cocos nucifera (coconut palm trees) (Sanibel Island, Florida, USA) 4 (25000612234).jpg"
+  },
+  "coffee": {
+    "file": "static/images/crops/coffee.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Coffee_bean"
+  },
+  "cotton": {
+    "file": "static/images/crops/cotton.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Cotton"
+  },
+  "grapes": {
+    "file": "static/images/crops/grapes.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Grape"
+  },
+  "jute": {
+    "file": "static/images/crops/jute.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Jute"
+  },
+  "kidneybeans": {
+    "file": "static/images/crops/kidneybeans.webp",
+    "license": "CC BY-SA 4.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Chitra_Rajma.jpg",
+    "title": "File:Chitra Rajma.jpg"
+  },
+  "lentil": {
+    "file": "static/images/crops/lentil.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Lentil"
+  },
+  "maize": {
+    "file": "static/images/crops/maize.webp",
+    "license": "CC BY-SA 2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Maize_near_Slade_Gate_-_geograph.org.uk_-_914288.jpg",
+    "title": "File:Maize near Slade Gate - geograph.org.uk - 914288.jpg"
+  },
+  "mango": {
+    "file": "static/images/crops/mango.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Mango"
+  },
+  "mothbeans": {
+    "file": "static/images/crops/mothbeans.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Vigna_aconitifolia"
+  },
+  "mungbean": {
+    "file": "static/images/crops/mungbean.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Mung_bean"
+  },
+  "muskmelon": {
+    "file": "static/images/crops/muskmelon.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Cantaloupe"
+  },
+  "orange": {
+    "file": "static/images/crops/orange.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Orange_(fruit)"
+  },
+  "papaya": {
+    "file": "static/images/crops/papaya.webp",
+    "license": "GFDL 1.2",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Papaya_cross_section_BNC.jpg"
+  },
+  "pigeonpeas": {
+    "file": "static/images/crops/pigeonpeas.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Pigeon_pea"
+  },
+  "pomegranate": {
+    "file": "static/images/crops/pomegranate.webp",
+    "license": "CC BY-SA 4.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Pomegranate_fruit_-_whole_and_piece_with_arils.jpg"
+  },
+  "rice": {
+    "file": "static/images/crops/rice.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Paddy_field"
+  },
+  "watermelon": {
+    "file": "static/images/crops/watermelon.webp",
+    "license": "Wikipedia/Wikimedia Commons",
+    "source_page": "https://en.wikipedia.org/wiki/Watermelon"
+  }
+}

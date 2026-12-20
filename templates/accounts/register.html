@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Farmer Registration{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-10 col-xl-9">
+                <div class="row g-0 auth-card">
+
+                    <!-- Left Info Panel (Desktop) -->
+                    <div class="col-md-5 d-none d-md-flex flex-column justify-content-between auth-side-panel">
+                        <div>
+                            <div class="mb-4">
+                                <span class="badge bg-light text-success rounded-pill px-3 py-2 fw-semibold">
+                                    <i class="bi bi-person-plus me-1"></i> Join AgriAstra
+                                </span>
+                            </div>
+                            <h2 class="fw-bold mb-3">Create your free farmer account.</h2>
+                            <p class="text-white-50 mb-4">
+                                Register once to get started with a simple, mobile-friendly dashboard built for agriculture.
+                            </p>
+
+                            <div class="auth-feature-item">
+                                <span class="auth-feature-icon"><i class="bi bi-check2-circle"></i></span>
+                                <span>Quick and secure sign-up process</span>
+                            </div>
+                            <div class="auth-feature-item">
+                                <span class="auth-feature-icon"><i class="bi bi-phone"></i></span>
+                                <span>Works smoothly on phones, tablets, and desktops</span>
+                            </div>
+                            <div class="auth-feature-item">
+                                <span class="auth-feature-icon"><i class="bi bi-grid"></i></span>
+                                <span>One dashboard for all AgriAstra tools</span>
+                            </div>
+                        </div>
+
+                        <div class="small text-white-50 mt-4">
+                            <i class="bi bi-lock me-1"></i> Your credentials are securely hashed by Django
+                        </div>
+                    </div>
+
+                    <!-- Right Registration Form Panel -->
+                    <div class="col-12 col-md-7 auth-form-panel d-flex flex-column justify-content-center">
+                        <div class="mb-4">
+                            <h1 class="h3 fw-bold mb-1">Farmer Registration</h1>
+                            <p class="text-muted mb-0">Fill in the details below to create your account.</p>
+                        </div>
+
+                        <form method="POST" class="auth-form" novalidate>
+                            {% csrf_token %}
+
+                            {% if form.non_field_errors %}
+                                <div class="alert alert-danger py-2 px-3 small" role="alert">
+                                    {% for error in form.non_field_errors %}
+                                        <div><i class="bi bi-exclamation-circle me-1"></i>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            {% for field in form %}
+                                <div class="mb-3">
+                                    {{ field.label_tag }}
+                                    {{ field }}
+                                    {% if field.help_text %}
+                                        <div class="helptext">{{ field.help_text|safe }}</div>
+                                    {% endif %}
+                                    {% if field.errors %}
+                                        <div class="errorlist">
+                                            {% for error in field.errors %}
+                                                <div>{{ error }}</div>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+
+                            <button type="submit" class="btn btn-agri w-100 mt-2">
+                                <i class="bi bi-person-check me-1"></i> Create Account
+                            </button>
+                        </form>
+
+                        <hr class="my-4 text-muted opacity-25">
+
+                        <p class="text-center text-muted small mb-0">
+                            Already have an account?
+                            <a href="{% url 'accounts:login' %}" class="auth-link">Login here</a>
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

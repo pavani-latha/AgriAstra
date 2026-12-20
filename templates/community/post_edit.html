@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Community Post{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+
+            <!-- Breadcrumb -->
+            <nav aria-label="breadcrumb" class="mb-3 agri-reveal">
+                <ol class="breadcrumb small mb-0">
+                    <li class="breadcrumb-item">
+                        <a href="{% url 'dashboard:home' %}" class="text-decoration-none text-success">Dashboard</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="{% url 'community:feed' %}" class="text-decoration-none text-success">Farmer Community</a>
+                    </li>
+                    <li class="breadcrumb-item active" aria-current="page">Edit Post</li>
+                </ol>
+            </nav>
+
+            <section class="crop-panel agri-reveal agri-delay-1">
+                <div class="crop-section-title mb-3">
+                    <span class="crop-section-icon"><i class="bi bi-pencil-square"></i></span>
+                    <div>
+                        <h1 class="h5 fw-bold mb-0">Edit Your Post</h1>
+                        <p class="text-muted small mb-0">Update your message or change the attached photo.</p>
+                    </div>
+                </div>
+
+                <form method="POST" enctype="multipart/form-data" novalidate id="editPostForm">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="{{ form.content.id_for_label }}" class="form-label fw-semibold small">{{ form.content.label }}</label>
+                        {{ form.content }}
+                        {% if form.content.errors %}
+                            <div class="text-danger small mt-1" role="alert">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                {{ form.content.errors|join:" " }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small d-block">{{ form.image.label }}</label>
+
+                        <div id="editImagePreviewWrap" class="community-upload-preview {% if not post.image %}d-none{% endif %} mb-2">
+                            <img
+                                id="editImagePreviewImg"
+                                src="{% if post.image %}{{ post.image.url }}{% endif %}"
+                                alt="Post photo preview"
+                                class="community-preview-img"
+                            >
+                        </div>
+
+                        {{ form.image }}
+
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <button type="button" class="btn btn-outline-agri btn-sm" id="chooseEditImageBtn">
+                                <i class="bi bi-upload me-1"></i>
+                                {% if post.image %}Replace Photo{% else %}Add Photo{% endif %}
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-none" id="undoEditImageBtn">
+                                Undo Selection
+                            </button>
+                            <span class="text-muted small">{{ form.image.help_text }}</span>
+                        </div>
+
+                        {% if form.image.errors %}
+                            <div class="alert alert-danger rounded-3 small py-2 mb-2" role="alert">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                {{ form.image.errors|join:" " }}
+                            </div>
+                        {% endif %}
+
+                        <div class="alert alert-danger rounded-3 small py-2 mb-2 d-none" id="editImageClientAlert" role="alert"></div>
+
+                        {% if post.image %}
+                            <div class="form-check mt-2">
+                                {{ form.remove_image }}
+                                <label class="form-check-label small text-muted" for="{{ form.remove_image.id_for_label }}">
+                                    {{ form.remove_image.label }}
+                                </label>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex flex-column flex-sm-row gap-2 pt-3 border-top">
+                        <button type="submit" class="btn btn-agri px-4" id="savePostBtn">
+                            <i class="bi bi-check2-circle me-1"></i> Save Changes
+                        </button>
+                        <a href="{% url 'community:post_detail' pk=post.pk %}" class="btn btn-outline-secondary px-4 rounded-3">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </section>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const fileInput = document.getElementById("postImageInput");
+    const chooseBtn = document.getElementById("chooseEditImageBtn");
+    const undoBtn = document.getElementById("undoEditImageBtn");
+    const removeCheckbox = document.getElementById("removePostImage");
+    const previewWrap = document.getElementById("editImagePreviewWrap");
+    const previewImg = document.getElementById("editImagePreviewImg");
+    const alertBox = document.getElementById("editImageClientAlert");
+    const form = document.getElementById("editPostForm");
+    const saveBtn = document.getElementById("savePostBtn");
+    if (!fileInput || !chooseBtn || !previewWrap || !previewImg) return;
+
+    const initialSrc = previewImg.getAttribute("src") || "";
+    const hasInitial = Boolean(initialSrc);
+    const maxBytes = {{ max_upload_mb }} * 1024 * 1024;
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    const allowedExts = [".jpg", ".jpeg", ".png", ".webp"];
+
+    function showErr(msg) {
+        if (!alertBox) return;
+        alertBox.textContent = msg;
+        alertBox.classList.remove("d-none");
+    }
+
+    function clearErr() {
+        if (!alertBox) return;
+        alertBox.textContent = "";
+        alertBox.classList.add("d-none");
+    }
+
+    function restorePreview() {
+        fileInput.value = "";
+        if (undoBtn) undoBtn.classList.add("d-none");
+        clearErr();
+        if (hasInitial && !(removeCheckbox && removeCheckbox.checked)) {
+            previewImg.src = initialSrc;
+            previewWrap.classList.remove("d-none");
+        } else {
+            previewImg.src = "";
+            previewWrap.classList.add("d-none");
+        }
+    }
+
+    chooseBtn.addEventListener("click", function () { fileInput.click(); });
+    if (undoBtn) undoBtn.addEventListener("click", restorePreview);
+
+    if (removeCheckbox) {
+        removeCheckbox.addEventListener("change", function () {
+            if (removeCheckbox.checked && !fileInput.value) {
+                previewWrap.classList.add("d-none");
+            } else if (!removeCheckbox.checked && !fileInput.value && hasInitial) {
+                previewImg.src = initialSrc;
+                previewWrap.classList.remove("d-none");
+            }
+        });
+    }
+
+    fileInput.addEventListener("change", function () {
+        clearErr();
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) { restorePreview(); return; }
+        const lowerName = (file.name || "").toLowerCase();
+        const extOk = allowedExts.some((ext) => lowerName.endsWith(ext));
+        const typeOk = !file.type || allowedTypes.includes(file.type);
+        if (!extOk || !typeOk) {
+            restorePreview();
+            showErr("Unsupported file format. Please choose a JPG, JPEG, PNG, or WEBP image.");
+            return;
+        }
+        if (file.size > maxBytes) {
+            const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+            restorePreview();
+            showErr("Image file is too large (" + sizeMb + " MB). Maximum allowed size is {{ max_upload_mb }} MB.");
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            previewImg.src = e.target.result;
+            previewWrap.classList.remove("d-none");
+            if (removeCheckbox) removeCheckbox.checked = false;
+            if (undoBtn) undoBtn.classList.remove("d-none");
+        };
+        reader.readAsDataURL(file);
+    });
+
+    if (form && saveBtn) {
+        let submitting = false;
+        form.addEventListener("submit", function (e) {
+            if (submitting) { e.preventDefault(); return; }
+            submitting = true;
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Saving...';
+        });
+    }
+})();
+</script>
+{% endblock %}
