@@ -122,6 +122,15 @@ else:
             "PORT": os.environ.get("DB_PORT", "3306"),
             "OPTIONS": {
                 "charset": "utf8mb4",
+                **(
+                    {
+                        "ssl_ca": os.environ.get("DB_SSL_CA"),
+                        "ssl_verify_cert": True,
+                        "ssl_verify_identity": True,
+                    }
+                    if os.environ.get("DB_SSL_CA")
+                    else {}
+                ),
             },
         }
     }
