@@ -181,6 +181,8 @@ STORAGES = {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
+print("CLOUDINARY NAME SET:", bool(os.environ.get("CLOUDINARY_CLOUD_NAME")))
+print("DEFAULT STORAGE:", STORAGES["default"]["BACKEND"])
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
