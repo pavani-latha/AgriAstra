@@ -23,7 +23,7 @@
 - [Installation & Setup](#installation--setup)
 - [Environment Variable Configuration](#environment-variable-configuration)
 - [Running the Application](#running-the-application)
-- [Application Screenshots & ML Plots](#application-screenshots--ml-plots)
+- [Application Screenshots](#application-screenshots)
 - [Testing Results](#testing-results)
 - [Security Considerations](#security-considerations)
 - [Future Enhancements](#future-enhancements)
@@ -277,11 +277,42 @@ Optional: create an admin user with `.\venv\Scripts\python.exe manage.py creates
 
 ## Application Screenshots & ML Plots
 
-> **Note**: Web UI screenshots have not been added to the repository yet. Below are the verified PlantVillage ResNet50 evaluation plots generated during training:
+> ## Application Screenshots
 
-- Training & validation curves: [`ml/models/training_curves.png`](ml/models/training_curves.png)
-- Confusion matrix: [`ml/models/confusion_matrix.png`](ml/models/confusion_matrix.png)
-- Class distribution: [`ml/models/class_distribution.png`](ml/models/class_distribution.png)
+### Authentication & Dashboard
+![Login](screenshots/01-login.png)
+![Home Dashboard](screenshots/02-home-top.png)
+![Dashboard Features](screenshots/03-home-features.png)
+![Farmer Profile](screenshots/04-profile.png)
+
+### Crop Recommendation
+![Crop Form](screenshots/05-crop-form.png)
+![Crop Result](screenshots/06-crop-result.png)
+![Crop History](screenshots/07-crop-history.png)
+
+### Fertilizer Recommendation
+![Fertilizer Form](screenshots/08-fertilizer-form.png)
+![Fertilizer Result](screenshots/09-fertilizer-result.png)
+![Fertilizer History](screenshots/10-fertilizer-history.png)
+
+### Plant Disease Detection
+![Disease Upload](screenshots/11-disease-upload.png)
+![Disease Result](screenshots/12-disease-result.png)
+![Disease History](screenshots/13-disease-history.png)
+
+### AgriBot Chatbot
+![AgriBot Chatbot](screenshots/14-chatbot.png)
+
+### Farmer Community
+![Community Feed](screenshots/15-community-feed.png)
+
+### Weather
+![Weather Information](screenshots/16-weather.png)
+
+### ML Evaluation Plots
+![Training and Validation Curves](ml/models/training_curves.png)
+![Confusion Matrix](ml/models/confusion_matrix.png)
+![Class Distribution](ml/models/class_distribution.png)
 
 ## Testing Results
 
