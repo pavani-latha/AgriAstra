@@ -156,11 +156,21 @@ def _fetch_json(url: str, params: dict[str, Any], *, service_label: str) -> dict
         ) from exc
 
     if response.status_code == 429:
-        logger.warning("Weather %s rate limited (HTTP 429).", service_label)
+        retry_after = response.headers.get("Retry-After", "Not provided")
+        response_detail = response.text[:500]
+
+        logger.warning(
+            "Weather %s rate limited (HTTP 429). Retry-After: %s. Response: %s",
+            service_label,
+            retry_after,
+            response_detail,
+        )
+
         raise WeatherAPIError(
             "The weather service is temporarily busy. Please try again in a minute.",
             log_detail=f"{service_label} HTTP 429",
         )
+
     if response.status_code >= 400:
         logger.warning("Weather %s returned HTTP %s.", service_label, response.status_code)
         raise WeatherAPIError(
