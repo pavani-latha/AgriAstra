@@ -18,8 +18,9 @@ FORECAST_API_URL = "https://api.open-meteo.com/v1/forecast"
 
 DEFAULT_CONNECT_TIMEOUT_SECONDS = 5
 DEFAULT_READ_TIMEOUT_SECONDS = 10
-DEFAULT_WEATHER_CACHE_SECONDS = 900  # 15 minutes
+DEFAULT_WEATHER_CACHE_SECONDS = 10800  # 3 hours
 DEFAULT_GEOCODE_CACHE_SECONDS = 86400  # 24 hours
+DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS = 21600  # 6 hours
 FORECAST_DAYS = 7
 
 # WMO Weather interpretation codes (Open-Meteo standard)
@@ -138,18 +139,34 @@ def _safe_int(value: Any) -> int | None:
         return None
 
 
+
 def _fetch_json(url: str, params: dict[str, Any], *, service_label: str) -> dict[str, Any]:
+    cooldown_key = _make_cache_key("rate_limit", service_label)
+
+    if cache.get(cooldown_key):
+        raise WeatherAPIError(
+            "The weather service has reached its daily request limit. Please try again later.",
+            log_detail=f"{service_label} is in rate-limit cooldown.",
+        )
+
     timeout_tuple = _get_timeout_tuple()
+
     try:
         response = requests.get(url, params=params, timeout=timeout_tuple)
+
     except requests.Timeout as exc:
         logger.warning("Weather %s request timed out.", service_label)
         raise WeatherTimeoutError(
             "The weather service took too long to respond. Please try again in a moment.",
             log_detail=f"{service_label} request timed out.",
         ) from exc
+
     except requests.RequestException as exc:
-        logger.warning("Weather %s network error: %s", service_label, type(exc).__name__)
+        logger.warning(
+            "Weather %s network error: %s",
+            service_label,
+            type(exc).__name__,
+        )
         raise WeatherAPIError(
             "Unable to reach the weather service right now. Please check your connection and try again.",
             log_detail=f"{service_label} network error: {type(exc).__name__}",
@@ -157,8 +174,7 @@ def _fetch_json(url: str, params: dict[str, Any], *, service_label: str) -> dict
 
     if response.status_code == 429:
         retry_after = response.headers.get("Retry-After", "Not provided")
-        response_detail = response.text[:500]
-
+        response_detail = str(response.text)[:500]
         logger.warning(
             "Weather %s rate limited (HTTP 429). Retry-After: %s. Response: %s",
             service_label,
@@ -166,13 +182,23 @@ def _fetch_json(url: str, params: dict[str, Any], *, service_label: str) -> dict
             response_detail,
         )
 
+        cache.set(
+            cooldown_key,
+            True,
+            timeout=DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS,
+        )
+
         raise WeatherAPIError(
-            "The weather service is temporarily busy. Please try again in a minute.",
+            "The weather service has reached its daily request limit. Please try again later.",
             log_detail=f"{service_label} HTTP 429",
         )
 
     if response.status_code >= 400:
-        logger.warning("Weather %s returned HTTP %s.", service_label, response.status_code)
+        logger.warning(
+            "Weather %s returned HTTP %s.",
+            service_label,
+            response.status_code,
+        )
         raise WeatherAPIError(
             "The weather service is currently unavailable. Please try again later.",
             log_detail=f"{service_label} HTTP {response.status_code}",
@@ -192,6 +218,7 @@ def _fetch_json(url: str, params: dict[str, Any], *, service_label: str) -> dict
             "Received an unexpected response from the weather service. Please try again.",
             log_detail=f"{service_label} payload was not a JSON object",
         )
+
     return payload
 
 

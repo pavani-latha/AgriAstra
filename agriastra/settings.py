@@ -216,7 +216,7 @@ GEMINI_THINKING_LEVEL = os.environ.get("GEMINI_THINKING_LEVEL", "").strip().lowe
 
 # Weather API settings (Open-Meteo — no API key required)
 WEATHER_TIMEOUT_SECONDS = _env_int("WEATHER_TIMEOUT_SECONDS", default=10)
-WEATHER_CACHE_TIMEOUT_SECONDS = _env_int("WEATHER_CACHE_TIMEOUT_SECONDS", default=900)
+WEATHER_CACHE_TIMEOUT_SECONDS = _env_int("WEATHER_CACHE_TIMEOUT_SECONDS", default=10800)
 
 CACHES = {
     "default": {
