@@ -241,6 +241,11 @@ LOGGING = {
         },
     },
     "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
         "chatbot": {
             "handlers": ["console"],
             "level": "INFO",
